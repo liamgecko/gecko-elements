@@ -32,7 +32,9 @@ inputs, loading buttons, checkbox/switch, dialog focus restoration, Select,
 Combobox, menus/toasts, dropdown switch pointer/keyboard interaction, native menu
 links and unread indicators, and Message scroller registration, navigation, prepend
 preservation, live-edge following, inert controls and cleanup on unmount. They also
-check local font loading, light/dark button styling and failed asset requests.
+check Calendar schedule collapse at a narrow width, controlled date changes,
+cross-week highlighting and record previews, as well as local font loading,
+light/dark button styling and failed asset requests.
 
 See [the original source-package results](RESULTS.md) for the React 18 migration
 history and [slice 2](../../docs/package-readiness/compiled-package.md) for the

@@ -385,13 +385,172 @@ try {
           ),
           [],
         );
+        const scheduleUrl = new URL(url);
+        scheduleUrl.searchParams.set("schedule", "");
+        await page.goto(scheduleUrl.href);
+        const schedule = page.getByTestId("calendar-schedule");
+        const agenda = schedule.getByRole("complementary", {
+          name: "Day agenda",
+        });
+        const grid = schedule.getByRole("grid");
+        const collapseAgenda = agenda.getByRole("button", {
+          name: "Collapse agenda",
+        });
+        const expandAgenda = agenda.getByRole("button", {
+          name: "Expand agenda",
+        });
+
+        await agenda.getByRole("heading", { name: "In progress" }).waitFor();
+        await agenda.getByRole("button", { name: /Ongoing send/ }).waitFor();
+        const more = grid
+          .locator('[data-day="2026-12-08"]')
+          .getByRole("button", { name: /2 more on/ });
+        await more.waitFor();
+        assert.equal(
+          await grid
+            .locator('[data-day="2026-12-14"]')
+            .getByRole("button", { name: /more on/ })
+            .count(),
+          0,
+        );
+        await grid
+          .locator('[data-day="2026-12-15"]')
+          .getByRole("button", { name: /1 more on/ })
+          .waitFor();
+        await grid
+          .locator('[data-day="2026-12-16"]')
+          .getByRole("button", { name: /2 more on/ })
+          .waitFor();
+
+        const expandedGrid = await grid.boundingBox();
+        await collapseAgenda.hover();
+        await page
+          .locator('[data-slot="tooltip-content"]')
+          .filter({ hasText: "Collapse agenda" })
+          .waitFor();
+        const openToggle = await collapseAgenda.boundingBox();
+        await collapseAgenda.click();
+        await expandAgenda.waitFor();
+        const closedToggle = await expandAgenda.boundingBox();
+        assert.equal(closedToggle.x, openToggle.x);
+        assert.equal(closedToggle.y, openToggle.y);
+        assert.equal(await expandAgenda.getAttribute("aria-expanded"), "false");
+        const collapsedGrid = await grid.boundingBox();
+        assert(collapsedGrid.width > expandedGrid.width);
+        assert(
+          (await agenda.boundingBox()).y < collapsedGrid.y + collapsedGrid.height,
+        );
+        assert(
+          await expandAgenda.evaluate((el) => el === document.activeElement),
+        );
+
+        await more.click();
+        await agenda.getByRole("button", { name: /Review at 18:00/ }).waitFor();
+        await collapseAgenda.click();
+        await page.getByRole("button", { name: "Select 4 January" }).click();
+        await schedule
+          .getByRole("heading", { name: "January 2027", exact: true })
+          .waitFor();
+        assert.equal(
+          await grid
+            .locator('[data-day="2027-01-04"]')
+            .getAttribute("aria-selected"),
+          "true",
+        );
+        await expandAgenda.click();
+        await agenda.getByRole("button", { name: /11:45.*Intake support/ }).waitFor();
+        await collapseAgenda.click();
+
+        const segments = grid.getByRole("button", {
+          name: "Intake support, Scheduled",
+        });
+        assert.equal(await segments.count(), 2);
+        assert.equal(
+          await grid
+            .locator(
+              '[data-day="2027-01-05"] [data-slot="calendar-schedule-entry"]',
+            )
+            .count(),
+          0,
+        );
+        const restingFill = await segments.last().evaluate(
+          (el) => getComputedStyle(el).backgroundColor,
+        );
+        const startDay = grid.locator('[data-day="2026-12-29"]');
+        const laterDay = grid.locator('[data-day="2027-01-01"]');
+        const dayBackground = (el) => getComputedStyle(el).backgroundColor;
+        const startBackground = await startDay.evaluate(dayBackground);
+        const laterBackground = await laterDay.evaluate(dayBackground);
+        const barBounds = await segments.first().boundingBox();
+        const dayBounds = await laterDay.boundingBox();
+        await segments.first().hover({
+          position: {
+            x: dayBounds.x + dayBounds.width / 2 - barBounds.x,
+            y: barBounds.height / 2,
+          },
+        });
+        assert.equal(await startDay.evaluate(dayBackground), startBackground);
+        assert.notEqual(await laterDay.evaluate(dayBackground), laterBackground);
+        await segments.last().evaluate(async (el) => {
+          await Promise.all(el.getAnimations().map((animation) => animation.finished));
+        });
+        assert.notEqual(
+          await segments.last().evaluate((el) => getComputedStyle(el).backgroundColor),
+          restingFill,
+        );
+        assert.deepEqual(
+          await segments.evaluateAll((items) =>
+            items.map((item) => [item.style.gridRow, item.dataset.highlighted]),
+          ),
+          [
+            ["2", "true"],
+            ["2", "true"],
+          ],
+        );
+        await segments.last().click();
+        await agenda.getByRole("heading", { name: "Intake support" }).waitFor();
+        await agenda.getByText("Starts", { exact: true }).waitFor();
+        await agenda.getByText("Ends", { exact: true }).waitFor();
+        await agenda.getByText("Training centre", { exact: true }).waitFor();
+        await agenda.getByText("0", { exact: true }).waitFor();
+        assert.equal(
+          await agenda
+            .getByRole("link", { name: "Open record" })
+            .getAttribute("href"),
+          "#intake-support",
+        );
+        const footer = agenda.locator("footer");
+        const viewport = agenda.locator('[data-slot="scroll-area-viewport"]');
+        const footerBefore = await footer.boundingBox();
+        const title = agenda.getByRole("heading", { name: "Intake support" });
+        const headingBefore = await title.boundingBox();
+        const scrolled = await viewport.evaluate((el) => {
+          el.scrollTop = el.scrollHeight;
+          return { top: el.scrollTop, overflows: el.scrollHeight > el.clientHeight };
+        });
+        assert(scrolled.overflows && scrolled.top > 0);
+        const footerAfter = await footer.boundingBox();
+        assert.deepEqual(footerAfter, footerBefore);
+        assert.deepEqual(await title.boundingBox(), headingBefore);
+        const actionBounds = await footer.getByRole("link", { name: "Open record" }).boundingBox();
+        assert.equal(footerAfter.x + footerAfter.width - actionBounds.x - actionBounds.width, 12);
+        assert.equal(
+          await agenda
+            .locator('[data-slot="badge"]')
+            .evaluate((el) => getComputedStyle(el).fontSize),
+          "10px",
+        );
+        await collapseAgenda.click();
+        await expandAgenda.click();
+        await agenda.getByRole("heading", { name: "Intake support" }).waitFor();
+
         assert.deepEqual(
           errors,
           [],
           `Unexpected ${mode} console output on React ${major}`,
         );
         console.log(
-          `PASS React ${version.react} ${mode}: all modules, refs, forms, dialog focus, choices, menu/toast, scrolling and unmount`,
+          `PASS React ${version.react} ${mode}: all modules, refs, forms, dialog focus, choices, menu/toast, schedule, scrolling and unmount`,
         );
       } finally {
         await browser.close();

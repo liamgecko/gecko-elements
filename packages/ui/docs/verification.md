@@ -22,6 +22,7 @@ The Application contracts workflow runs contract checks, types, production docs 
 
 ## Automated scenarios
 
+- The React compatibility suite checks Calendar schedule collapse at a narrow width, controlled date changes, cross-week highlighting and record previews.
 - Form validation focuses the required input; Save and Submit for approval use the same validation. Duplicate save activation creates one request. Edits made during save remain dirty. Failure permits retry. Unmounted actions ignore late completion.
 - Known title and all header actions keep their geometry through loading and tab changes; Save is not disabled by tabbing. Dirty tabs open AlertDialog. Cancel preserves edits/focus; Discard restores the baseline and proceeds once. Failed initial content fetch is retryable.
 - Remote selection reopens the complete list, ignores stale query completions, retains an operable input after failure and resets when its parent identity changes.

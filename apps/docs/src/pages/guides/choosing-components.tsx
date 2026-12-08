@@ -173,8 +173,9 @@ export function GuidesChoosingComponentsPage() {
             Date field for date of birth unless the product requires a calendar.
           </li>
           <li>
-            <DocsPageLink to="/components/calendar">Calendar</DocsPageLink> —
-            typically only inside Date picker today.
+            <DocsPageLink to="/components/calendar">Calendar</DocsPageLink> for
+            choosing dates. Use CalendarSchedule to browse dated entries with a
+            day agenda.
           </li>
           <li>
             <DocsPageLink to="/components/emoji-picker">

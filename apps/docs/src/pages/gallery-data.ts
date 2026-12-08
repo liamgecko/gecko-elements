@@ -155,7 +155,7 @@ export const componentPages: readonly GalleryItem[] = [
   },
   {
     name: "Calendar",
-    description: "Browse and pick dates from a visual calendar.",
+    description: "Choose dates or browse scheduled entries with a day agenda.",
     path: "/components/calendar",
   },
   {

@@ -3,6 +3,10 @@ import { createRoot } from "react-dom/client";
 import "@geckolabs/elements/globals.css";
 import "./exports";
 import { Button } from "@geckolabs/elements/components/button";
+import {
+  CalendarSchedule,
+  type CalendarScheduleEntry,
+} from "@geckolabs/elements/components/calendar";
 import { Input } from "@geckolabs/elements/components/input";
 import { Bar, BarChart } from "@geckolabs/elements/charts";
 import { ChartContainer } from "@geckolabs/elements/components/chart";
@@ -148,6 +152,92 @@ function Scroller() {
     </>
   );
 }
+const scheduleToday = new Date("2026-12-08T11:30:00Z");
+const scheduleStatus = {
+  label: "Scheduled",
+  color: "var(--info)",
+  backgroundColor: "var(--info-muted)",
+  textColor: "var(--info-muted-foreground)",
+};
+const scheduleEntries: CalendarScheduleEntry[] = [
+  {
+    id: "ongoing",
+    title: "Ongoing send",
+    start: new Date("2026-12-07T08:00:00Z"),
+    inProgress: true,
+    status: scheduleStatus,
+  },
+  ...[9, 14, 16, 18].map((hour) => ({
+    id: String(hour),
+    title: `Review at ${hour}:00`,
+    start: new Date(Date.UTC(2026, 11, 8, hour)),
+    status: scheduleStatus,
+  })),
+  ...[8, 9].map((hour) => ({
+    id: `range-${hour}`,
+    title: `Workshops at ${hour}:00`,
+    start: new Date(Date.UTC(2026, 11, 14, hour)),
+    end: new Date("2026-12-16T18:00:00Z"),
+    status: scheduleStatus,
+  })),
+  {
+    id: "hidden-range",
+    title: "Extra workshops",
+    start: new Date("2026-12-15T10:00:00Z"),
+    end: new Date("2026-12-16T18:00:00Z"),
+    status: scheduleStatus,
+  },
+  {
+    id: "hidden-point",
+    title: "Workshop review",
+    start: new Date("2026-12-16T10:00:00Z"),
+    status: scheduleStatus,
+  },
+  {
+    id: "early",
+    title: "December workshop",
+    start: new Date("2026-12-28T10:00:00Z"),
+    end: new Date("2026-12-31T18:00:00Z"),
+    status: scheduleStatus,
+  },
+  {
+    id: "spanning",
+    title: "Intake support",
+    start: new Date("2026-12-29T10:00:00Z"),
+    end: new Date("2027-01-05T00:00:00Z"),
+    dayStarts: [new Date("2027-01-04T11:45:00Z")],
+    href: "#intake-support",
+    metadata: [
+      { label: "Location", value: "Training centre" },
+      { label: "On waitlist", value: 0 },
+      ...Array.from({ length: 10 }, (_, index) => ({
+        label: `Detail ${index + 1}`,
+        value: `Value ${index + 1}`,
+      })),
+    ],
+    status: scheduleStatus,
+  },
+];
+
+function ScheduleFixture() {
+  const [selected, setSelected] = React.useState(scheduleToday);
+  return (
+    <section style={{ width: 520 }}>
+      <Button onClick={() => setSelected(new Date("2027-01-04T12:00:00Z"))}>
+        Select 4 January
+      </Button>
+      <CalendarSchedule
+        data-testid="calendar-schedule"
+        entries={scheduleEntries}
+        now={scheduleToday}
+        selectedDate={selected}
+        onSelectedDateChange={setSelected}
+        timeZone="Europe/London"
+      />
+    </section>
+  );
+}
+
 function App() {
   const [value, setValue] = React.useState("");
   const [selected, setSelected] = React.useState<string | null>(null);
@@ -310,7 +400,11 @@ root.render(
   <React.StrictMode>
     <>
       <span data-testid="consumer-utility" className="[padding-left:37px]" />
-      <App />
+      {new URLSearchParams(window.location.search).has("schedule") ? (
+        <ScheduleFixture />
+      ) : (
+        <App />
+      )}
     </>
   </React.StrictMode>,
 );

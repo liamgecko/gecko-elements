@@ -1186,8 +1186,13 @@ export const componentSections: ComponentSections = {
     { id: "date-range", label: "Date range" },
     { id: "month-year", label: "Month and year selector" },
     { id: "booked-dates", label: "Booked dates" },
+    { id: "schedule", label: "Schedule" },
     { id: "do-dont", label: "Do and don’t" },
-    { id: "api", label: "API" },
+    {
+      id: "api",
+      label: "API",
+      children: [{ id: "api-schedule", label: "Schedule props" }],
+    },
     { id: "related", label: "Related" },
   ],
   combobox: [

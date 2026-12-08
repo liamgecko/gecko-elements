@@ -1,7 +1,16 @@
 import { useState } from "react";
 import { addDays } from "date-fns";
+import { Link, useSearchParams } from "react-router-dom";
+import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
+import { buttonVariants } from "@geckolabs/elements/components/button";
+import { Card, CardContent } from "@geckolabs/elements/components/card";
+import { HugeiconsIcon } from "@geckolabs/elements/lib/icon";
 import type { DateRange } from "react-day-picker";
-import { Calendar } from "@geckolabs/elements/components/calendar";
+import {
+  Calendar,
+  CalendarSchedule,
+  type CalendarScheduleEntry,
+} from "@geckolabs/elements/components/calendar";
 import { Code } from "@/components/layout/docs-code";
 import { ComponentExample } from "@/components/layout/component-example";
 import { DocsApiTable } from "@/components/layout/docs-api-table";
@@ -14,7 +23,163 @@ import {
   MainSection,
 } from "@/components/layout/docs-section";
 
+const scheduleCompleted = {
+  label: "Complete",
+  color: "var(--schedule-example-complete)",
+  hoverColor: "var(--schedule-example-complete-hover)",
+  backgroundColor: "var(--muted-background)",
+  textColor: "var(--muted-foreground)",
+};
+const scheduleInProgress = {
+  label: "In progress",
+  color: "var(--schedule-example-in-progress)",
+  hoverColor: "var(--schedule-example-in-progress-hover)",
+  backgroundColor: "var(--success-muted)",
+  textColor: "var(--success-muted-foreground)",
+};
+const scheduleUpcoming = {
+  label: "Upcoming",
+  color: "var(--schedule-example-upcoming)",
+  hoverColor: "var(--schedule-example-upcoming-hover)",
+  backgroundColor: "var(--info-muted)",
+  textColor: "var(--info-muted-foreground)",
+};
+
+const scheduleRecords: CalendarScheduleEntry[] = [
+  {
+    id: "briefing",
+    title: "Team briefing",
+    start: new Date("2026-12-07T09:00:00Z"),
+    status: scheduleCompleted,
+  },
+  {
+    id: "daily-review",
+    title: "Daily review",
+    start: new Date("2026-12-08T09:00:00Z"),
+    status: scheduleCompleted,
+  },
+  {
+    id: "planning-workshop",
+    title: "Planning workshop",
+    start: new Date("2026-12-08T10:30:00Z"),
+    end: new Date("2026-12-08T13:00:00Z"),
+    status: scheduleInProgress,
+    metadata: [{ label: "Location", value: "Main Campus · West Hall" }],
+  },
+  {
+    id: "project-review",
+    title: "Project review",
+    start: new Date("2026-12-08T14:00:00Z"),
+    status: scheduleUpcoming,
+  },
+  {
+    id: "handover",
+    title: "Team handover",
+    start: new Date("2026-12-08T16:00:00Z"),
+    status: scheduleUpcoming,
+  },
+  {
+    id: "training",
+    title: "Training days",
+    start: new Date("2026-12-11T09:30:00Z"),
+    end: new Date("2026-12-15T16:00:00Z"),
+    dayStarts: [new Date("2026-12-12T10:00:00Z")],
+    status: scheduleUpcoming,
+  },
+  {
+    id: "intake",
+    title: "January intake support",
+    start: new Date("2026-12-29T10:00:00Z"),
+    end: new Date("2027-01-04T16:00:00Z"),
+    status: scheduleUpcoming,
+  },
+];
+const scheduleEntries = scheduleRecords.map((entry) => ({
+  ...entry,
+  href: `?record=${encodeURIComponent(entry.id)}#schedule`,
+}));
+const scheduleNow = new Date("2026-12-08T11:30:00Z");
+
+function renderScheduleDetails(entry: CalendarScheduleEntry) {
+  if (entry.id !== "planning-workshop") return null;
+
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,--spacing(24)),1fr))] gap-2">
+      {[
+        { label: "Registered", value: 128 },
+        { label: "On waitlist", value: 12 },
+      ].map(({ label, value }) => (
+        <Card key={label} size="sm">
+          <CardContent>
+            <dl>
+              <dt className="text-2xs text-muted-foreground">{label}</dt>
+              <dd className="text-lg font-semibold">{value}</dd>
+            </dl>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function renderScheduleRecordAction(entry: CalendarScheduleEntry) {
+  if (!entry.href) return null;
+
+  return (
+    <Link to={entry.href} className={buttonVariants({ size: "sm" })}>
+      Open record
+      <HugeiconsIcon
+        icon={ChevronRightIcon}
+        data-icon="inline-end"
+        aria-hidden
+        className="rtl:rotate-180"
+      />
+    </Link>
+  );
+}
+
+function ScheduleRecord({ entry }: { entry: CalendarScheduleEntry }) {
+  const format = new Intl.DateTimeFormat(undefined, {
+    timeZone: "Europe/London",
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+  const details = [
+    { label: "Starts", value: format.format(entry.start) },
+    ...(entry.end ? [{ label: "Ends", value: format.format(entry.end) }] : []),
+    ...(entry.metadata ?? []),
+  ];
+
+  return (
+    <div className="max-w-lg space-y-4">
+      <Link
+        className={buttonVariants({ variant: "outline", size: "sm" })}
+        to={{ search: "", hash: "#schedule" }}
+      >
+        Back to calendar
+      </Link>
+      <div className="space-y-1">
+        <h3 className="text-lg font-semibold">{entry.title}</h3>
+        <p className="text-sm text-muted-foreground">{entry.status.label}</p>
+      </div>
+      <dl className="divide-y divide-border border-b border-border">
+        {details.map(({ label, value }) => (
+          <div key={label} className="space-y-1 py-3">
+            <dt className="text-2xs text-muted-foreground">{label}</dt>
+            <dd className="text-sm">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {renderScheduleDetails(entry)}
+    </div>
+  );
+}
+
 export function CalendarPage() {
+  const [searchParams] = useSearchParams();
+  const record = scheduleEntries.find(
+    (entry) => entry.id === searchParams.get("record"),
+  );
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: new Date(new Date().getFullYear(), 0, 12),
@@ -32,7 +197,7 @@ export function CalendarPage() {
     (_, i) => new Date(year, 0, 12 + i),
   );
 
-  const importSnippet = `import { Calendar } from "@geckolabs/elements/components/calendar"`;
+  const importSnippet = `import { Calendar, CalendarSchedule } from "@geckolabs/elements/components/calendar"`;
 
   const basicExampleSnippet = `<Calendar
   mode="single"
@@ -67,12 +232,20 @@ export function CalendarPage() {
   bookedDates={bookedDates}
 />`;
 
+  const scheduleSnippet = `<CalendarSchedule
+  entries={scheduleEntries}
+  legend={[scheduleInProgress, scheduleCompleted, scheduleUpcoming]}
+  timeZone="Europe/London"
+  renderPreviewDetails={renderScheduleDetails}
+  renderRecordAction={renderScheduleRecordAction}
+/>`;
+
   return (
     <div>
       <HeaderSection
         id="overview"
         title="Calendar"
-        description="The Calendar component lets people pick a day, or a stretch of days, from a month view. It is the calendar itself — not a field in a form."
+        description="Use Calendar to pick dates and CalendarSchedule to browse scheduled entries."
       />
 
       <MainSection
@@ -90,14 +263,15 @@ export function CalendarPage() {
             <br />
             Avoid using it for date of birth — use a{" "}
             <DocsPageLink to="/components/date-field">Date field</DocsPageLink>.
-            Avoid using it to display a schedule.
+            Use <Code>CalendarSchedule</Code> to show dated entries with an
+            agenda.
           </>
         }
       >
         <ChildSection
           id="usage-import"
           title="Import"
-          description="Import Calendar to show a month people can pick from."
+          description="Import Calendar for date selection and CalendarSchedule for the schedule view."
         >
           <ComponentExample>
             <Code
@@ -231,6 +405,36 @@ export function CalendarPage() {
       </MainSection>
 
       <MainSection
+        id="schedule"
+        title="Schedule"
+        description="Browse a month or collapse the agenda. Preview Planning workshop to see its location and registration counts, then open the record."
+      >
+        <ComponentExample>
+          {record && <ScheduleRecord entry={record} />}
+          <div
+            hidden={record !== undefined}
+            className="space-y-6 [--schedule-example-complete:var(--color-gray-400)] [--schedule-example-in-progress:var(--color-emerald-400)] [--schedule-example-upcoming:var(--color-blue-400)] dark:[--schedule-example-in-progress:var(--color-teal-400)] dark:[--schedule-example-upcoming:var(--color-cyan-400)] [--schedule-example-complete-hover:var(--color-gray-950)] [--schedule-example-in-progress-hover:var(--color-emerald-950)] [--schedule-example-upcoming-hover:var(--color-blue-950)] dark:[--schedule-example-in-progress-hover:var(--color-teal-950)] dark:[--schedule-example-upcoming-hover:var(--color-cyan-950)]"
+          >
+            <CalendarSchedule
+              entries={scheduleEntries}
+              legend={[scheduleInProgress, scheduleCompleted, scheduleUpcoming]}
+              timeZone="Europe/London"
+              now={scheduleNow}
+              renderPreviewDetails={renderScheduleDetails}
+              renderRecordAction={renderScheduleRecordAction}
+            />
+            <Code
+              variant="block"
+              language="tsx"
+              code={scheduleSnippet}
+              showCopyButton
+              copyLabel="Copy example"
+            />
+          </div>
+        </ComponentExample>
+      </MainSection>
+
+      <MainSection
         id="do-dont"
         title="Do and don’t"
         description="Use mode for one day or a range. Do not restyle the calendar cells."
@@ -257,7 +461,6 @@ export function CalendarPage() {
             </>,
           ]}
           dontItems={[
-            <>Don’t use a Calendar to display a schedule.</>,
             <>
               Don’t use it when the person only needs to type a date. Use a{" "}
               <DocsPageLink to="/components/date-field">
@@ -282,7 +485,7 @@ export function CalendarPage() {
       <MainSection
         id="api"
         title="API"
-        description="Behaviour props on Calendar."
+        description="Props for Calendar date selection and the schedule view."
       >
         <DocsApiTable
           rows={[
@@ -348,6 +551,88 @@ export function CalendarPage() {
             },
           ]}
         />
+        <ChildSection
+          id="api-schedule"
+          title="Schedule props"
+          description="Pass entries and status colours to CalendarSchedule. Control the selected date or agenda when the surrounding page needs to preserve them."
+        >
+          <DocsApiTable
+            rows={[
+              {
+                name: "entries",
+                type: "CalendarScheduleEntry[]",
+                description:
+                  "Dated entries with a unique ID, start date and status. Supply metadata for preview fields and href for the full record.",
+              },
+              {
+                name: "legend",
+                type: "CalendarScheduleStatus[]",
+                defaultValue: "Statuses from entries",
+                description: "Status labels and colours to show in the footer.",
+              },
+              {
+                name: "selectedDate",
+                type: "Date",
+                description:
+                  "Controlled date. External changes bring that date into view.",
+              },
+              {
+                name: "defaultSelectedDate",
+                type: "Date",
+                defaultValue: "Today",
+                description: "Initial date for an uncontrolled schedule.",
+              },
+              {
+                name: "onSelectedDateChange",
+                type: "(date: Date) => void",
+                description:
+                  "Reports date selection. Pair with selectedDate when controlling the date.",
+              },
+              {
+                name: "agendaOpen / defaultAgendaOpen",
+                type: "boolean",
+                defaultValue: "true",
+                description: "Control the agenda or set its initial state.",
+              },
+              {
+                name: "onAgendaOpenChange",
+                type: "(open: boolean) => void",
+                description: "Reports when the agenda opens or collapses.",
+              },
+              {
+                name: "timeZone",
+                type: "string",
+                defaultValue: "Browser time zone",
+                description: "Time zone for day placement and displayed times.",
+              },
+              {
+                name: "locale",
+                type: "Locale",
+                description:
+                  "Optional React DayPicker locale for date names and formatting.",
+              },
+              {
+                name: "now",
+                type: "Date",
+                defaultValue: "Current time",
+                description:
+                  "Clock override for a fixed example or a caller-managed clock.",
+              },
+              {
+                name: "renderPreviewDetails",
+                type: "(entry: CalendarScheduleEntry) => ReactNode",
+                description:
+                  "Renders custom content after the preview fields, such as registration counts.",
+              },
+              {
+                name: "renderRecordAction",
+                type: "(entry: CalendarScheduleEntry) => ReactNode",
+                description:
+                  "Replaces the default record link with a custom action.",
+              },
+            ]}
+          />
+        </ChildSection>
         <ChildSection
           id="api-reference"
           title="API reference"
