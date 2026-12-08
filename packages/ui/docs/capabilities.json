@@ -582,8 +582,9 @@
       "contract": "docs/emoji-picker.md",
       "source": "src/components/emoji-picker.tsx",
       "implementationDependencies": [
+        "@emoji-mart/data",
         "@hugeicons/core-free-icons",
-        "frimousse"
+        "emoji-mart"
       ],
       "dependencyPolicy": "docs/dependencies.md",
       "recipes": [],
@@ -1018,6 +1019,7 @@
       "contract": "docs/search.md",
       "source": "src/components/search.tsx",
       "implementationDependencies": [
+        "@base-ui/react",
         "@hugeicons/core-free-icons"
       ],
       "dependencyPolicy": "docs/dependencies.md",

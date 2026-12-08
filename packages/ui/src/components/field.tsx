@@ -151,16 +151,19 @@ const FieldTitle = /* @__PURE__ */ withRef(function FieldTitle({
 });
 
 const FieldDescription = /* @__PURE__ */ withRef(function FieldDescription({
+  as: Component = "p",
   className,
   ...props
-}: React.ComponentProps<"p">) {
+}: React.ComponentProps<"p"> & { as?: "p" | "div" }) {
   return (
-    <p
+    <Component
       data-slot="field-description"
       className={cn(
         "text-muted-foreground text-left text-2xs [[data-variant=legend]+&]:-mt-1.5 leading-normal font-normal group-has-data-horizontal/field:text-balance",
         "last:mt-0",
-        "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        Component === "div"
+          ? "[&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-primary"
+          : "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className,
       )}
       {...props}

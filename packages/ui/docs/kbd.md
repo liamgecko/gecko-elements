@@ -39,9 +39,8 @@ KbdGroup — one shortcut
 └── Kbd — key
 ```
 
-Use separate Kbd children when a shortcut contains multiple keys. The existing
-`KbdGroup` interface accepts native div properties but renders a kbd element;
-it is not a layout container for unrelated controls.
+Use separate Kbd children when a shortcut contains multiple keys. Both parts accept native kbd properties and forward refs to their HTMLElement.
+KbdGroup is not a layout container for unrelated controls.
 
 Compose keycaps inside an [Input Group](input-group.md), [Button](button.md)
 or [Tooltip](tooltip.md) through that component's documented content slots.
@@ -50,10 +49,10 @@ second button, and Kbd itself is excluded from pointer interaction.
 
 ## Interface
 
-| Part       | Public properties             | Meaning                                                                         |
-| ---------- | ----------------------------- | ------------------------------------------------------------------------------- |
-| `Kbd`      | `React.ComponentProps<"kbd">` | One semantic keycap, including native attributes, children and a forwarded ref. |
-| `KbdGroup` | `React.ComponentProps<"div">` | Current group interface; renders a kbd element containing keycaps.              |
+| Part       | Public properties             | Meaning                                                                          |
+| ---------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| `Kbd`      | `React.ComponentProps<"kbd">` | One semantic keycap, including native attributes, children and a forwarded ref.  |
+| `KbdGroup` | `React.ComponentProps<"kbd">` | Groups keycaps with native attributes, children and a forwarded HTMLElement ref. |
 
 Neither part has a `size` or `variant` prop, registers keyboard handlers, or acts
 as a button. Use `className` only for outer layout placement. The keycap's size,

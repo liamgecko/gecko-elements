@@ -94,6 +94,13 @@ Use `helpText` for a concise definition or calculation explanation. It supplemen
 
 For a string title, the help button is named `Help for {title}`. Set `helpLabel` when the title is a React element or when the inherited name is unsuitable.
 
+## Primary action
+
+Pass `onAction` when activating the metric should filter or open matching
+content. Use `actionLabel` when the metric title alone does not name the
+action. Pass `selected` for a controlled toggle and `disabled` to disable
+the primary action. Help and menu controls work independently.
+
 ## Secondary actions
 
 Use `menuItems` for secondary actions such as viewing detail or exporting. Keep the primary action visible outside the menu.

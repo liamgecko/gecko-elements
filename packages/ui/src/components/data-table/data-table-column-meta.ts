@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 export type DataTableColumnMeta = {
   /** Label in the column visibility menu; falls back to a formatted column id. */
   label?: string;
-  /** Share of remaining space for flexible columns. Defaults to 1 without size, 0 with size. */
+  /** Share of remaining space for flexible columns. Defaults to the shared sizing policy. */
   grow?: number;
   /** Text truncates by default. Use content for controls, badges or multiline cells. */
   cellLayout?: "text" | "content";

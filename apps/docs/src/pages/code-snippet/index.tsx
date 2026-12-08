@@ -270,6 +270,18 @@ markdown`;
               description:
                 "Accessible label and tooltip text for the copy control.",
             },
+            {
+              name: "copySuccessMessage",
+              type: "string",
+              defaultValue: '"Copied"',
+              description: "Success toast and copied tooltip text.",
+            },
+            {
+              name: "copyErrorMessage",
+              type: "string",
+              defaultValue: '"Failed to copy"',
+              description: "Failure toast text.",
+            },
           ]}
         />
         <ChildSection

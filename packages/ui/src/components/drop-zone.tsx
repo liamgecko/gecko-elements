@@ -26,6 +26,14 @@ function formatBytes(bytes: number) {
   return `${value.toFixed(decimals)} ${units[power]}`;
 }
 
+export type DropZoneLabels = {
+  selectedFiles: string;
+  noFilesSelected: string;
+  filesSelected: (count: number) => string;
+  removeFile: (fileName: string) => string;
+  selectionError: string;
+};
+
 export type DropZoneProps = {
   value?: File[];
   defaultValue?: File[];
@@ -44,6 +52,8 @@ export type DropZoneProps = {
   label?: string;
   description?: string;
   error?: string;
+  /** Translated list, announcement, removal and fallback-error text. */
+  labels?: Partial<DropZoneLabels>;
 
   /** Passed to the native file input. `error` also sets this state. */
   "aria-invalid"?: boolean | "true" | "false";
@@ -64,6 +74,7 @@ export function DropZone({
   label,
   description = DEFAULT_DESCRIPTION,
   error,
+  labels,
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
 }: DropZoneProps) {
@@ -71,7 +82,9 @@ export function DropZone({
     Boolean(error) || ariaInvalid === true || ariaInvalid === "true";
   const displayLabel =
     label ?? (multiple ? "Drag & drop files here" : "Drag & drop a file here");
-  const displayDescription = invalid ? (error ?? DEFAULT_ERROR) : description;
+  const displayDescription = invalid
+    ? (error ?? labels?.selectionError ?? DEFAULT_ERROR)
+    : description;
   const displayBrowseLabel =
     browseLabel ?? (multiple ? "Browse files" : "Browse file");
 
@@ -249,12 +262,16 @@ export function DropZone({
 
       <p className="sr-only" role="status">
         {files.length === 0
-          ? "No files selected."
-          : `${files.length} ${files.length === 1 ? "file" : "files"} selected.`}
+          ? (labels?.noFilesSelected ?? "No files selected.")
+          : (labels?.filesSelected?.(files.length) ??
+            `${files.length} ${files.length === 1 ? "file" : "files"} selected.`)}
       </p>
 
       {files.length > 0 && (
-        <ul className="mt-4 space-y-2" aria-label="Selected files">
+        <ul
+          className="mt-4 space-y-2"
+          aria-label={labels?.selectedFiles ?? "Selected files"}
+        >
           {files.map((file, index) => (
             <li
               key={`${file.name}-${file.size}-${index}`}
@@ -276,7 +293,9 @@ export function DropZone({
                 className="size-7"
                 disabled={disabled}
                 onClick={() => removeAtIndex(index)}
-                aria-label={`Remove ${file.name}`}
+                aria-label={
+                  labels?.removeFile?.(file.name) ?? `Remove ${file.name}`
+                }
               >
                 <HugeiconsIcon icon={Trash2} className="size-4" aria-hidden />
               </Button>

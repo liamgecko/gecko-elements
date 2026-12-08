@@ -15,7 +15,11 @@ import {
   MainSection,
 } from "@/components/layout/docs-section";
 import { Code } from "@/components/layout/docs-code";
-import { Marker, MarkerContent, MarkerIcon } from "@geckolabs/elements/components/marker";
+import {
+  Marker,
+  MarkerContent,
+  MarkerIcon,
+} from "@geckolabs/elements/components/marker";
 import { Spinner } from "@geckolabs/elements/components/spinner";
 
 export function MarkerPage() {
@@ -306,8 +310,8 @@ export function MarkerPage() {
         description={
           <>
             Applies Shadcn’s shimmer utility using the <Code>shimmer</Code> prop
-            on <Code>MarkerContent</Code>. Use this when the note is streaming
-            in.
+            on <Code>MarkerContent</Code>. Use this while the note is streaming
+            or a participant is actively typing.
           </>
         }
       >
@@ -430,7 +434,7 @@ export function MarkerPage() {
             </>,
             <>
               Use <Code>shimmer</Code> on <Code>MarkerContent</Code> while its
-              text is streaming.
+              text is streaming or a participant is actively typing.
             </>,
             <>
               Use <Code>render</Code> with a link or button when the whole
@@ -446,7 +450,7 @@ export function MarkerPage() {
               Don’t add <Code>role=&quot;status&quot;</Code> to a static note.
             </>,
             <>
-              Don’t leave shimmer running after the text has finished streaming.
+              Don’t leave shimmer running after streaming or typing has ended.
             </>,
             <>
               Don’t render an interactive Marker as a <Code>div</Code>.
@@ -498,7 +502,7 @@ export function MarkerPage() {
                 type: "boolean",
                 defaultValue: "false",
                 description:
-                  "Applies Shadcn’s animated shimmer utility to streaming text.",
+                  "Applies Shadcn’s animated shimmer utility to streaming or active typing text.",
               },
             ]}
           />

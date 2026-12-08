@@ -103,6 +103,14 @@ The footer dismissal uses Base UI’s close primitive and closes the Dialog auto
 
 Use verb-first labels that name the outcome, such as “Save changes”, “Create project” and “Cancel”.
 
+## Hidden backdrop
+
+Set `hideOverlay` on DialogContent to omit the visual backdrop. This changes
+presentation only: the Dialog remains modal, retains focus containment and scroll
+locking, and does not enable background interaction. Configure
+`disablePointerDismissal` on Dialog independently when outside clicks must not
+close it. Do not infer `modal={false}` from a hidden overlay.
+
 ## Sizes
 
 Set `size` on `DialogContent`. Omit it for the canonical `md` size.
@@ -187,14 +195,21 @@ Agent rules:
 
 ### Gecko properties
 
-| Property          | Component       | Type                                   | Default   | Meaning                             |
-| ----------------- | --------------- | -------------------------------------- | --------- | ----------------------------------- |
-| `size`            | `DialogContent` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"md"`    | Selects an approved panel width     |
-| `showCloseButton` | `DialogContent` | `boolean`                              | `true`    | Shows the corner close action       |
-| `showCloseButton` | `DialogFooter`  | `boolean`                              | `false`   | Adds the standard outline dismissal |
-| `closeButtonText` | `DialogFooter`  | `string`                               | `"Close"` | Labels the footer dismissal         |
+| Property          | Component       | Type                                   | Default   | Meaning                                     |
+| ----------------- | --------------- | -------------------------------------- | --------- | ------------------------------------------- |
+| `size`            | `DialogContent` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"md"`    | Selects an approved panel width             |
+| `hideOverlay` | `DialogContent` | `boolean` | `false` | Omits the visual backdrop without changing modality |
+| `showCloseButton` | `DialogContent` | `boolean`                              | `true`    | Shows the corner close action               |
+| `closeButtonText` | `DialogContent` | `string`                               | `"Close"` | Accessible label of the corner close action |
+| `showCloseButton` | `DialogFooter`  | `boolean`                              | `false`   | Adds the standard outline dismissal         |
+| `closeButtonText` | `DialogFooter`  | `string`                               | `"Close"` | Labels the footer dismissal                 |
 
 The compound parts also accept their corresponding Base UI or native element properties. `DialogContent` already composes `DialogPortal` and `DialogOverlay`; application code does not compose those parts separately.
+
+## Translated corner close label
+
+Set `closeButtonText` on DialogContent to translate the accessible label of the corner close control.
+It defaults to `"Close"` and does not change whether that control is shown.
 
 ## Styling contract
 

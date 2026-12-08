@@ -22,7 +22,7 @@ import type {
 
 import { useDataTableContext } from "./data-table-context";
 
-const RowActionsTrigger = React.forwardRef<
+export const DataTableRowActionsTrigger = React.forwardRef<
   HTMLButtonElement,
   Omit<React.ComponentProps<typeof Button>, "children">
 >(({ ...props }, ref) => {
@@ -39,7 +39,7 @@ const RowActionsTrigger = React.forwardRef<
     </Button>
   );
 });
-RowActionsTrigger.displayName = "RowActionsTrigger";
+DataTableRowActionsTrigger.displayName = "DataTableRowActionsTrigger";
 
 type DataTableMeta<TData> = {
   getRowActions?: (original: TData) => DataTableRowAction[];
@@ -76,7 +76,7 @@ export function DataTableRowActionsMenu<TData>({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <RowActionsTrigger
+          <DataTableRowActionsTrigger
             disabled={updating}
             aria-label={triggerLabel ?? `Open actions for row ${row.index + 1}`}
           />

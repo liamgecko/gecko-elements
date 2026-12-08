@@ -502,6 +502,12 @@ toast.update(id, {
                 defaultValue: "toast",
                 description: "Supplies the manager used by this provider.",
               },
+              {
+                name: "viewportProps",
+                type: 'Omit<ToastPrimitive.Viewport.Props, "children">',
+                description:
+                  "Supplies viewport props for application layout integration, such as overlay stacking.",
+              },
             ]}
           />
         </ChildSection>

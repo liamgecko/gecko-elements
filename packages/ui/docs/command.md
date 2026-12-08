@@ -1,7 +1,7 @@
 # Command
 
 Import: `@geckolabs/elements/components/command`  
-Status: Available, not adopted in Gecko product UI  
+Status: Available; approved for Admin Jump To migration\
 Source: `src/components/command.tsx`  
 Human documentation: `apps/docs/src/pages/command/index.tsx`
 
@@ -11,7 +11,7 @@ Command presents a searchable list of actions. It uses cmdk for filtering, selec
 
 Use Command when someone must search a sizeable set of actions. Use Combobox when the result becomes a form value. Use Dropdown menu for a short set of actions attached to a visible control.
 
-Command has not been adopted in Gecko product UI. Obtain product approval before introducing it, especially as an application-wide palette.
+Admin Jump To adoption was approved on 3 November 2026. Obtain product approval before introducing Command in other product surfaces, especially as an application-wide palette.
 
 Use `HugeiconsIcon` from `@geckolabs/elements/lib/icon` with per-icon `Calendar03Icon` and `Settings01Icon` imports from `@hugeicons/core-free-icons` for these examples.
 
@@ -26,23 +26,34 @@ const [open, setOpen] = useState(false)
   Open command
 </Button>
 
-<CommandDialog open={open} onOpenChange={setOpen}>
+<CommandDialog open={open} onOpenChange={setOpen} showCloseButton closeButtonVariant="escape">
   <Command label="Quick actions">
     <CommandInput placeholder="Type a command or search..." />
     <CommandList>
       <CommandEmpty>No results found.</CommandEmpty>
       <CommandGroup heading="Suggestions">
         <CommandItem value="calendar" onSelect={openCalendar}>
-          <HugeiconsIcon icon={Calendar03Icon} aria-hidden="true" />
+          <CommandItemIcon><HugeiconsIcon icon={Calendar03Icon} aria-hidden="true" /></CommandItemIcon>
           <span>Calendar</span>
         </CommandItem>
         <CommandItem value="settings" onSelect={openSettings}>
-          <HugeiconsIcon icon={Settings01Icon} aria-hidden="true" />
+          <CommandItemIcon><HugeiconsIcon icon={Settings01Icon} aria-hidden="true" /></CommandItemIcon>
           <span>Settings</span>
           <CommandShortcut>⌘S</CommandShortcut>
         </CommandItem>
       </CommandGroup>
     </CommandList>
+    <CommandFooter>
+      <span className="inline-flex items-center gap-1">
+        <CommandShortcut>↑</CommandShortcut><CommandShortcut>↓</CommandShortcut> to navigate
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <CommandShortcut>↵</CommandShortcut> to open
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <CommandShortcut>esc</CommandShortcut> to close
+      </span>
+    </CommandFooter>
   </Command>
 </CommandDialog>
 ```
@@ -55,7 +66,9 @@ Every CommandItem in application code has an explicit, stable `value` and a prod
 
 Command owns filtering and selection mechanics. The product owns what each action does, whether selecting it closes the dialog, and any navigation or state change it triggers.
 
-CommandShortcut is a visual hint only. The product registers the corresponding keyboard shortcut and keeps the action available without that shortcut.
+Admin Jump To preserves its existing application ranking with `shouldFilter={false}` and a controlled selected value. Its empty query starts without a selection; typing or deliberate keyboard/pointer interaction selects a result. This approved policy does not change Command's defaults or replace cmdk's keyboard movement.
+
+CommandShortcut renders a library-styled semantic `kbd`. It is a visual hint only. The product registers the corresponding keyboard shortcut and keeps the action available without that shortcut.
 
 ## Accessible names and content
 
@@ -105,15 +118,42 @@ Prefer an explicit CommandItem value even though cmdk can infer one from its tex
 
 ### CommandDialog
 
-| Property          | Type                      | Default                            | Meaning                        |
-| ----------------- | ------------------------- | ---------------------------------- | ------------------------------ |
-| `title`           | `string`                  | `"Command Palette"`                | Accessible dialog title        |
-| `description`     | `string`                  | `"Search for a command to run..."` | Accessible dialog description  |
-| `showCloseButton` | `boolean`                 | `false`                            | Shows the dialog close control |
-| `open`            | `boolean`                 | uncontrolled                       | Controlled open state          |
-| `onOpenChange`    | `(open: boolean) => void` | none                               | Reports open-state changes     |
+| Property             | Type                      | Default                            | Meaning                                      |
+| -------------------- | ------------------------- | ---------------------------------- | -------------------------------------------- |
+| `title`              | `string`                  | `"Command Palette"`                | Accessible dialog title                      |
+| `description`        | `string`                  | `"Search for a command to run..."` | Accessible dialog description                |
+| `closeButtonVariant` | `"icon" \| "escape"`      | `"icon"`                           | Uses an icon or clickable Escape keycap      |
+| `showCloseButton`    | `boolean`                 | `false`                            | Shows the dialog close control               |
+| `closeButtonText`    | `string`                  | `"Close"`                          | Accessible label of the corner close control |
+| `open`               | `boolean`                 | uncontrolled                       | Controlled open state                        |
+| `onOpenChange`       | `(open: boolean) => void` | none                               | Reports open-state changes                   |
 
 Command and its subcomponents also accept their corresponding cmdk properties. CommandDialog accepts Gecko Dialog root properties.
+
+### Input trailing content
+
+Use `CommandInput.trailingContent` for an adjacent control such as Clear
+search. Give interactive controls an accessible name and keep them outside
+the command list.
+
+## Footer and item icons
+
+Place `CommandFooter` immediately after `CommandList` so keyboard hints and optional product-owned result counts remain outside the scrolling results. The list owns the rounded bottom edge and border above the recessed footer surface. Use `CommandShortcut` for each keycap, and supply translated hint text and an optional live result-count region from the product.
+
+Use `CommandItemIcon` to wrap a decorative item icon in a fixed 34px tile. It sizes either SVG icons or legacy font icons to 16px and follows the parent item’s selected state. Direct SVG icons remain supported for the simpler inline composition. The library owns hover, selected, focus and disabled treatments; cmdk supplies the state attributes.
+
+`CommandFooter` accepts native div props/ref; `CommandItemIcon` accepts native span props/ref; `CommandShortcut` accepts native kbd props/ref. Keycaps are currently styled inside Command. A dedicated Elements Kbd component is deferred and tracked in the migration follow-ups.
+
+When `showCloseButton` is enabled, `closeButtonVariant="escape"` uses Base UI’s native close action with a clickable `esc` keycap. The default `"icon"` treatment remains available. Omitting `showCloseButton` continues to show neither control.
+
+## Translated corner close label
+
+Set `closeButtonText` on CommandDialog to translate the accessible label of the corner close control.
+It defaults to `"Close"` and does not change whether that control is shown.
+
+## Dialog height and placement
+
+CommandDialog matches the established Jump To layout: results grow with content up to 440px, while inline CommandList retains its 288px cap. The dialog starts at the smaller of 18dvh or 160px and leaves at least 24px below it. At desktop viewport heights of 680px or less, it uses 16px top/bottom gutters. Results shrink and scroll inside the available space, keeping the search field and footer visible. Short result lists and empty states remain content-sized.
 
 ## Styling contract
 

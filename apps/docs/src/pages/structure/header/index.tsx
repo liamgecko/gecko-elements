@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { ComponentExample } from "@/components/layout/component-example";
 import { DocsApiTable } from "@/components/layout/docs-api-table";
 import { DocsDoDont } from "@/components/layout/docs-do-dont";
@@ -10,33 +9,6 @@ import {
 } from "@/components/layout/docs-section";
 import { Code } from "@/components/layout/docs-code";
 import { Header } from "@geckolabs/elements/components/header";
-
-function HeaderSearchExample() {
-  const [query, setQuery] = useState("");
-  const results = ["Account settings", "Templates", "User settings"].filter(
-    (item) => item.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-
-  return (
-    <div>
-      <Header
-        breadcrumbs={demoBreadcrumbs}
-        title="Settings"
-        search={{
-          value: query,
-          onValueChange: setQuery,
-          showClear: true,
-          placeholder: "Search settings…",
-          "aria-label": "Search settings",
-          "aria-controls": "header-search-example-results",
-        }}
-      />
-      <div id="header-search-example-results" className="p-6" role="status">
-        {results.length ? results.join(" · ") : "No settings found"}
-      </div>
-    </div>
-  );
-}
 
 const demoBreadcrumbs = {
   items: [
@@ -510,7 +482,15 @@ const results = settings.filter((setting) =>
         >
           <ComponentExample>
             <div className="space-y-6">
-              <HeaderSearchExample />
+              <Header
+                breadcrumbs={demoBreadcrumbs}
+                title="Settings"
+                search={{
+                  showClear: true,
+                  placeholder: "Search settings…",
+                  "aria-label": "Search settings",
+                }}
+              />
               <Code
                 variant="block"
                 language="tsx"

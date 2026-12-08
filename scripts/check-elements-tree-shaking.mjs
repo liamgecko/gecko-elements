@@ -35,7 +35,7 @@ export async function checkElementsTreeShaking(fixture) {
     ),
   );
   const unrelated = modules.filter((name) =>
-    /\/(?:recharts|shiki|frimousse|@dnd-kit)\//.test(name),
+    /\/(?:recharts|shiki|emoji-mart|@emoji-mart|@dnd-kit)\//.test(name),
   );
   assert.deepEqual(
     unrelated,

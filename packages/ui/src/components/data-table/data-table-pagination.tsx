@@ -45,7 +45,7 @@ export function DataTablePagination({ className }: DataTablePaginationProps) {
         className,
       )}
     >
-      <div className="text-foreground flex items-center gap-2 text-xs">
+      <div className="text-foreground flex items-center gap-2 text-xs in-data-[slot=data-table-footer]:text-2xs">
         <p className="whitespace-nowrap">
           {labels?.results ? (
             labels.results(filteredRows)

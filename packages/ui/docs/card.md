@@ -118,7 +118,7 @@ Set `tooltip` on CardHeader only when CardDescription is supplementary and the v
 </CardHeader>
 ```
 
-Do not hide essential instructions, status, errors or information needed to interpret the Card. `tooltip` is boolean; the CardDescription is its content. Callers do not compose their own tooltip around CardTitle.
+Do not hide essential instructions, status, errors or information needed to interpret the Card. `tooltip` is boolean; the CardDescription is its content. Use `tooltipLabel` to localize the help trigger’s accessible name. Callers do not compose their own tooltip around CardTitle.
 
 ## Content-only Card
 
@@ -173,7 +173,7 @@ Card supports a direct image as its first or last child and applies the matching
 | `CardContent`     | Main content                                     |
 | `CardFooter`      | Workflow actions                                 |
 
-All parts except CardTitle accept the native properties of their default `div`. CardTitle accepts native `h3` properties and an optional `render` escape hatch for a different heading level. CardHeader accepts `tooltip?: boolean`.
+All parts except CardTitle accept the native properties of their default `div`. CardTitle accepts native `h3` properties and an optional `render` escape hatch for a different heading level. CardHeader accepts `tooltip?: boolean` and `tooltipLabel?: string`. The default label is “More information”.
 
 Card accepts `size?: "sm" | "md" | "lg"` (default `"md"`). Set the size on Card rather than restyling its individual parts.
 

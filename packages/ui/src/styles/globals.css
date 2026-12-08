@@ -291,6 +291,11 @@
   --chart-3: oklch(87.2% 0.01 258.338); /* purple-400 */
   --chart-4: oklch(84.5% 0.143 164.978); /* emerald-300 */
   --chart-5: oklch(83.7% 0.128 66.29); /* orange-300 */
+  --chart-6: var(--color-cyan-600);
+  --chart-7: var(--color-fuchsia-600);
+  --chart-8: var(--color-lime-600);
+  --chart-9: var(--color-amber-600);
+  --chart-10: var(--color-slate-600);
   --chart-tick: var(--muted-foreground); /* gray-600 */
 
   /* Sidebar colors */
@@ -433,6 +438,11 @@
   --chart-3: oklch(66% 0.17 16);
   --chart-4: oklch(70% 0.12 175);
   --chart-5: oklch(74% 0.15 55);
+  --chart-6: var(--color-cyan-400);
+  --chart-7: var(--color-fuchsia-400);
+  --chart-8: var(--color-lime-400);
+  --chart-9: var(--color-amber-400);
+  --chart-10: var(--color-slate-400);
   --chart-tick: oklch(75% 0.004 85);
 
   /* Sidebar colors */

@@ -75,8 +75,14 @@ export const ReplyBoxFooter = /* @__PURE__ */ withRef(function ReplyBoxFooter({
               "bg-background text-foreground hover:bg-muted hover:text-foreground",
           )}
           aria-label={
-            resolvedNoteMode ? "Add note" : showStop ? "Stop" : "Send"
+            resolvedNoteMode
+              ? ctx.labels.addNote
+              : showStop
+                ? ctx.labels.stop
+                : ctx.labels.send
           }
+          disabled={!showStop && ctx.sendDisabled}
+          loading={!showStop && ctx.sending}
           onClick={() => {
             if (showStop) {
               ctx.onStop?.();

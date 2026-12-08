@@ -78,6 +78,7 @@ const Tabs = /* @__PURE__ */ withRef(function Tabs({
           "gap-4 group/tabs flex data-horizontal:flex-col",
           className,
         )}
+        orientation={orientation}
         defaultValue={defaultValue}
         onValueChange={(nextValue, eventDetails) => {
           if (controlledValue === undefined) {
@@ -387,7 +388,7 @@ const TabsContent = /* @__PURE__ */ withRef(function TabsContent({
     <TabsPrimitive.Panel
       data-slot="tabs-content"
       className={cn(
-        "text-sm flex-1 outline-none group-data-horizontal/tabs:group-data-[variant=default]/tabs:px-1",
+        "text-sm flex-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring group-data-horizontal/tabs:group-data-[variant=default]/tabs:px-1",
         className,
       )}
       {...props}

@@ -125,10 +125,7 @@ export function RemoteTableRecipe({
                 <span role="status" className="sr-only">
                   Loading usage…
                 </span>
-                <Skeleton
-                  className="h-4 w-48 motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
+                <Skeleton className="h-4 w-48" aria-hidden="true" />
               </>
             )}
           </div>

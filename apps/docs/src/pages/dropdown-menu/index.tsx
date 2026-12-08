@@ -19,6 +19,7 @@ import {
   DropdownMenuEmpty,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuItemAction,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -32,12 +33,111 @@ import {
 import { Avatar, AvatarImage } from "@geckolabs/elements/components/avatar";
 import { Button } from "@geckolabs/elements/components/button";
 import CreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
-import PencilIcon from "@hugeicons/core-free-icons/PencilEdit01Icon";
+import Edit02Icon from "@hugeicons/core-free-icons/PencilEdit01Icon";
 import SettingsIcon from "@hugeicons/core-free-icons/Settings01Icon";
 import ShareIcon from "@hugeicons/core-free-icons/Share01Icon";
 import TrashIcon from "@hugeicons/core-free-icons/Delete02Icon";
+import PinIcon from "@hugeicons/core-free-icons/PinIcon";
+import PinOffIcon from "@hugeicons/core-free-icons/PinOffIcon";
 import UserIcon from "@hugeicons/core-free-icons/User02Icon";
 import { HugeiconsIcon } from "@geckolabs/elements/lib/icon";
+
+function InlineActionsExample() {
+  const [pinned, setPinned] = React.useState<Record<string, boolean>>({});
+  const [checked, setChecked] = React.useState(true);
+  const [selected, setSelected] = React.useState("priority");
+  const actions = (name: string) => {
+    const isPinned = Boolean(pinned[name]);
+    return (
+      <>
+        <DropdownMenuItemAction
+          label={`Edit ${name}`}
+          disabled={name === "All conversations"}
+          tooltip={
+            name === "All conversations"
+              ? "All conversations cannot be edited"
+              : `Edit ${name}`
+          }
+          icon={Edit02Icon}
+        />
+        <DropdownMenuItemAction
+          label={`${isPinned ? "Unpin" : "Pin"} ${name}`}
+          icon={isPinned ? PinOffIcon : PinIcon}
+          onClick={() =>
+            setPinned((previous) => ({ ...previous, [name]: !previous[name] }))
+          }
+        />
+        <DropdownMenuItemAction
+          label={`Delete ${name}`}
+          icon={TrashIcon}
+          variant="destructive"
+          disabled={isPinned}
+          tooltip={
+            isPinned ? `Unpin ${name} before deleting it` : `Delete ${name}`
+          }
+        />
+      </>
+    );
+  };
+
+  return (
+    <DropdownMenu searchable searchPlaceholder="Search replies and filters">
+      <DropdownMenuTrigger
+        render={
+          <Button variant="outline" dropdown>
+            Open inline actions
+          </Button>
+        }
+      />
+      <DropdownMenuContent>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Replies</DropdownMenuLabel>
+          <DropdownMenuItem actions={actions("Billing reply")}>
+            Billing reply
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Checkbox</DropdownMenuLabel>
+          <DropdownMenuCheckboxItem
+            checked={checked}
+            onCheckedChange={setChecked}
+            closeOnClick={false}
+            actions={actions("Unread filter")}
+          >
+            Unread filter
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Radio</DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={selected}
+            onValueChange={setSelected}
+          >
+            <DropdownMenuRadioItem
+              value="priority"
+              closeOnClick={false}
+              actions={actions("Priority filter")}
+            >
+              Priority filter
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem
+              value="all"
+              closeOnClick={false}
+              actions={actions("All conversations")}
+            >
+              All conversations
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuEmpty>No matching rows.</DropdownMenuEmpty>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem searchable={false}>New filter</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function DropdownMenuPage() {
   const [available, setAvailable] = React.useState(true);
@@ -56,6 +156,7 @@ export function DropdownMenuPage() {
   DropdownMenuEmpty,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuItemAction,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -215,7 +316,7 @@ export function DropdownMenuPage() {
   <DropdownMenuContent>
     <DropdownMenuGroup>
       <DropdownMenuItem>
-        <HugeiconsIcon icon={PencilIcon} />
+        <HugeiconsIcon icon={Edit02Icon} />
         Edit
       </DropdownMenuItem>
       <DropdownMenuItem>
@@ -615,7 +716,8 @@ export function DropdownMenuPage() {
           <>
             Use <Code>DropdownMenuSwitchItem</Code> for an on/off setting such
             as conversation availability. Select the switch or its label to
-            change the setting. The menu stays open. Switch rows have no hover highlight; keyboard focus remains visible.
+            change the setting. The menu stays open. Switch rows have no hover
+            highlight; keyboard focus remains visible.
           </>
         }
       >
@@ -732,7 +834,7 @@ export function DropdownMenuPage() {
               <DropdownMenuContent>
                 <DropdownMenuGroup>
                   <DropdownMenuItem>
-                    <HugeiconsIcon icon={PencilIcon} />
+                    <HugeiconsIcon icon={Edit02Icon} />
                     Edit
                   </DropdownMenuItem>
                   <DropdownMenuItem>
@@ -840,6 +942,36 @@ export function DropdownMenuPage() {
       </MainSection>
 
       <MainSection
+        id="inline-actions"
+        title="Inline actions"
+        description="Edit, Pin and destructive Delete actions appear on row hover or focus, with Elements tooltips. Arrow keys visit the row and then its actions. The clickable checkbox X stays at the far right."
+      >
+        <ComponentExample>
+          <InlineActionsExample />
+          <Code
+            variant="block"
+            language="tsx"
+            code={`<DropdownMenuCheckboxItem
+  checked={selected}
+  onCheckedChange={setSelected}
+  closeOnClick={false}
+  actions={
+    <DropdownMenuItemAction
+      label="Pin unread filter"
+      icon={PinIcon}
+      onClick={pinFilter}
+    />
+  }
+>
+  Unread filter
+</DropdownMenuCheckboxItem>`}
+            showCopyButton
+            copyLabel="Copy inline actions example"
+          />
+        </ComponentExample>
+      </MainSection>
+
+      <MainSection
         id="do-dont"
         title="Do and don’t"
         description="Keep button-triggered actions concise and scannable. Do not restyle the menu chrome."
@@ -891,6 +1023,40 @@ export function DropdownMenuPage() {
         <DocsApiTable
           rows={[
             {
+              name: "actions",
+              type: "ReactNode",
+              defaultValue: "—",
+              description:
+                "Inline DropdownMenuItemAction parts for ordinary, checkbox and radio items. Actions are independent sibling menu items; selection stays at the far right.",
+            },
+            {
+              name: "variant (item action)",
+              type: '"default" | "destructive"',
+              defaultValue: '"default"',
+              description: "Use destructive for a final inline Delete action.",
+            },
+            {
+              name: "searchable (item)",
+              type: "boolean",
+              defaultValue: "true",
+              description:
+                "Set false for a permanent command that stays available during search without counting as a matching result.",
+            },
+            {
+              name: "tooltip (item action)",
+              type: "ReactNode",
+              defaultValue: "label",
+              description:
+                "Elements tooltip on hover/focus. Override for supplementary explanations, or pass false to suppress it.",
+            },
+            {
+              name: "label / icon (item action)",
+              type: "string / IconSvgElement",
+              defaultValue: "required",
+              description:
+                "Contextual accessible action name and Hugeicons glyph. Action closeOnClick defaults to false.",
+            },
+            {
               name: "unread",
               type: "boolean",
               defaultValue: "false",
@@ -926,13 +1092,15 @@ export function DropdownMenuPage() {
               name: "closeOnClick (switch item)",
               type: "boolean",
               defaultValue: "false",
-              description: "Keeps the dropdown open after changing the setting unless enabled.",
+              description:
+                "Keeps the dropdown open after changing the setting unless enabled.",
             },
             {
               name: "checked",
               type: "boolean",
               defaultValue: "uncontrolled",
-              description: "Controls a DropdownMenuCheckboxItem or DropdownMenuSwitchItem.",
+              description:
+                "Controls a DropdownMenuCheckboxItem or DropdownMenuSwitchItem.",
             },
             {
               name: "onCheckedChange",

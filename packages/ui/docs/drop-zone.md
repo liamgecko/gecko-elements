@@ -71,6 +71,18 @@ Use `value` with `onValueChange` for controlled state. Use `defaultValue` when t
 - Remove actions are native Buttons whose accessible names include the filename.
 - `disabled` uses the native input's disabled behaviour and prevents dropping and removal.
 
+## Translated labels
+
+Use `label`, `description`, and `browseLabel` for translated surface copy. Pass a partial `labels` object for the selected-file list and actions:
+
+- `selectedFiles`: accessible name of the selected-file list.
+- `noFilesSelected`: announcement for an empty selection.
+- `filesSelected(count)`: selection-count announcement, including pluralisation.
+- `removeFile(fileName)`: accessible name of each removal button.
+- `selectionError`: fallback message when invalid without an explicit `error`.
+
+Omitted entries keep their English defaults. An explicit `error` takes precedence over `labels.selectionError`. Keep filenames in removal labels so each action remains distinguishable.
+
 ## Interface
 
 | Property           | Type                           | Default                     | Meaning                                                  |
@@ -85,6 +97,7 @@ Use `value` with `onValueChange` for controlled state. Use `defaultValue` when t
 | `description`      | `string`                       | `"Or click to browse"`      | Supporting instruction or requirements                   |
 | `browseLabel`      | `string`                       | `"Browse file"`             | Visible browse affordance                                |
 | `error`            | `string`                       | none                        | Product validation message; also marks the input invalid |
+| `labels`           | `Partial<DropZoneLabels>`      | English copy                | List, count, removal and fallback-error translations     |
 | `id`               | `string`                       | generated                   | Native file-input identifier                             |
 | `name`             | `string`                       | none                        | Name forwarded to the native file input                  |
 | `aria-invalid`     | `boolean \| "true" \| "false"` | `false`                     | Invalid state when no product error message is available |

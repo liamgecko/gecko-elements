@@ -297,6 +297,12 @@ export function DropZonePage() {
                 "Product validation message shown in the invalid state.",
             },
             {
+              name: "labels",
+              type: "Partial<DropZoneLabels>",
+              description:
+                "Translated selectedFiles and noFilesSelected text, filesSelected(count) and removeFile(fileName) labels, and selectionError fallback. Omitted entries keep their English defaults; error overrides selectionError.",
+            },
+            {
               name: "name",
               type: "string",
               description: "Name forwarded to the native file input.",

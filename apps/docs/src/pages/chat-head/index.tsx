@@ -12,8 +12,8 @@ import {
 import {
   ChatHead,
   type ChatHeadItem,
+  type ChatHeadProps,
 } from "@geckolabs/elements/components/chat-head";
-import { Button } from "@geckolabs/elements/components/button";
 import { Code } from "@/components/layout/docs-code";
 
 const now = Date.now();
@@ -73,68 +73,51 @@ function ChatHeadDemo({
   initialItems,
   initialSelectedId,
   label,
+  rowProps,
 }: {
+  rowProps?: Pick<
+    ChatHeadProps,
+    | "previewContent"
+    | "typingText"
+    | "identityLoading"
+    | "labels"
+    | "actionProps"
+  >;
   initialItems: ChatHeadItem[];
   initialSelectedId?: string;
   label: string;
 }) {
   const [items, setItems] = useState(initialItems);
   const [selectedId, setSelectedId] = useState(initialSelectedId);
-  const [feedback, setFeedback] = useState(
-    "Select a conversation, or hover or focus it to use its actions.",
-  );
-  const resetRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const changeState = (item: ChatHeadItem, state: "open" | "closed") => {
     setItems((previous) =>
       previous.map((row) => (row.id === item.id ? { ...row, state } : row)),
     );
-    setFeedback(
-      `${item.name}: conversation ${state === "open" ? "reopened" : "closed"}.`,
-    );
-    resetRef.current?.focus();
+    listRef.current?.focus();
   };
+
   return (
-    <div className="grid gap-4">
-      <ul aria-label={label} className="space-y-px">
-        {items.map((item) => (
-          <ChatHead
-            key={item.id}
-            item={item}
-            selected={selectedId === item.id}
-            onSelect={(selectedItem) => {
-              setSelectedId(selectedItem.id);
-              setFeedback(`Selected ${selectedItem.name}.`);
-            }}
-            onCloseConversation={(current) => changeState(current, "closed")}
-            onReopenConversation={(current) => changeState(current, "open")}
-            onDeleteConversation={(current) => {
-              setItems((previous) =>
-                previous.filter((row) => row.id !== current.id),
-              );
-              if (selectedId === current.id) setSelectedId(undefined);
-              setFeedback(`${current.name}: example conversation removed.`);
-              resetRef.current?.focus();
-            }}
-          />
-        ))}
-      </ul>
-      <p role="status" className="text-sm text-muted-foreground">
-        {feedback}
-      </p>
-      <div>
-        <Button
-          ref={resetRef}
-          variant="outline"
-          onClick={() => {
-            setItems(initialItems);
-            setSelectedId(initialSelectedId);
-            setFeedback("Example reset.");
+    <ul ref={listRef} tabIndex={-1} aria-label={label} className="space-y-px">
+      {items.map((item) => (
+        <ChatHead
+          key={item.id}
+          {...rowProps}
+          item={item}
+          selected={selectedId === item.id}
+          onSelect={(selectedItem) => setSelectedId(selectedItem.id)}
+          onCloseConversation={(current) => changeState(current, "closed")}
+          onReopenConversation={(current) => changeState(current, "open")}
+          onDeleteConversation={(current) => {
+            setItems((previous) =>
+              previous.filter((row) => row.id !== current.id),
+            );
+            if (selectedId === current.id) setSelectedId(undefined);
+            listRef.current?.focus();
           }}
-        >
-          Reset example
-        </Button>
-      </div>
-    </div>
+        />
+      ))}
+    </ul>
   );
 }
 
@@ -285,11 +268,62 @@ export function ChatHeadPage() {
           <>
             Pass plain text in <Code>item.messageSnippet</Code>. Contact
             messages have no prefix; <Code>item.lastMessageSender="agent"</Code>{" "}
-            adds “You:” for the Inbox user's message. Named-sender and typing
-            presentation are separate library extensions.
+            adds “You:” for the Inbox user's message. Use{" "}
+            <Code>previewContent</Code> for sanitised, non-interactive inline
+            content and named-sender prefixes. Typing text takes precedence over
+            either preview.
           </>
         }
       />
+      <MainSection
+        id="typing"
+        title="Typing"
+        description="Pass typingText while the participant is composing. Elements uses Marker shimmer and respects reduced motion. Clear the text when typing ends to restore the preview."
+      >
+        <ComponentExample>
+          <ChatHeadDemo
+            initialItems={[conversations[0]]}
+            label="Typing conversation"
+            rowProps={{ typingText: "Matt Lanham is typing…" }}
+          />
+        </ComponentExample>
+      </MainSection>
+      <MainSection
+        id="identity-loading"
+        title="Identity loading"
+        description="Use identityLoading while the participant details are unknown. Elements keeps bounded identity Skeletons inside the same row, retaining known content and selection."
+      >
+        <ComponentExample>
+          <ChatHeadDemo
+            initialItems={[conversations[0]]}
+            label="Loading conversation"
+            rowProps={{ identityLoading: true }}
+          />
+        </ComponentExample>
+      </MainSection>
+      <MainSection
+        id="action-states"
+        title="Action states"
+        description="Per-action disabled and loading states use native Elements Button treatment. Disabled controls remain focusable with a tooltip explaining the restriction. The application owns pending state and request protection."
+      >
+        <ComponentExample>
+          <div className="space-y-6">
+            <ChatHeadDemo
+              initialItems={[conversations[2]]}
+              label="Restricted conversation"
+              rowProps={{
+                actionProps: { reopen: { disabled: true } },
+                labels: { reopen: "This live chat cannot be reopened" },
+              }}
+            />
+            <ChatHeadDemo
+              initialItems={[conversations[0]]}
+              label="Pending conversation"
+              rowProps={{ actionProps: { close: { loading: true } } }}
+            />
+          </div>
+        </ComponentExample>
+      </MainSection>
       <MainSection
         id="controls"
         title="Controls"
@@ -360,6 +394,37 @@ export function ChatHeadPage() {
               type: "boolean",
               defaultValue: "false",
               description: "Whether this row is the current conversation.",
+            },
+            {
+              name: "previewContent",
+              type: "ReactNode",
+              description:
+                "Sanitised non-interactive inline preview, including any sender prefix.",
+            },
+            {
+              name: "typingText",
+              type: "string",
+              description:
+                "Active typing text rendered with Marker shimmer in place of the preview.",
+            },
+            {
+              name: "identityLoading",
+              type: "boolean",
+              defaultValue: "false",
+              description:
+                "Shows bounded identity Skeletons while participant details load.",
+            },
+            {
+              name: "labels",
+              type: "Partial<ChatHeadLabels>",
+              description:
+                "Overrides English control, prefix, time, presence, unread and identity-loading labels.",
+            },
+            {
+              name: "actionProps",
+              type: "ChatHeadActionProps",
+              description:
+                "Sets disabled/loading for close, reopen and delete independently.",
             },
             {
               name: "onSelect",

@@ -315,7 +315,7 @@ export function KbdPage() {
         <ChildSection
           id="api-kbd-group"
           title="KbdGroup"
-          description="Groups keycaps for one shortcut. The current TypeScript interface accepts native div properties while the component renders a kbd element; it does not render an interactive control."
+          description="Groups keycaps for one shortcut. Accepts native kbd attributes and forwards its ref to the HTMLElement; it does not render an interactive control."
         >
           <DocsApiTable
             rows={[

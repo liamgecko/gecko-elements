@@ -128,6 +128,9 @@ export type InlineEditProps = Omit<React.ComponentProps<"span">, "onSubmit"> &
     onSave: (next: string) => void;
     placeholder?: string;
     "aria-label": string;
+    editLabel?: string;
+    saveLabel?: string;
+    cancelLabel?: string;
   };
 
 const InlineEdit = React.forwardRef<HTMLSpanElement, InlineEditProps>(
@@ -139,6 +142,9 @@ const InlineEdit = React.forwardRef<HTMLSpanElement, InlineEditProps>(
       size = "md",
       placeholder = "",
       "aria-label": ariaLabel,
+      editLabel = `Edit ${ariaLabel}${value ? `: ${value}` : ""}`,
+      saveLabel = `Save ${ariaLabel}`,
+      cancelLabel = `Cancel editing ${ariaLabel}`,
       ...props
     },
     ref,
@@ -226,7 +232,7 @@ const InlineEdit = React.forwardRef<HTMLSpanElement, InlineEditProps>(
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label={`Cancel editing ${ariaLabel}`}
+                aria-label={cancelLabel}
                 onClick={cancelEdit}
               >
                 <HugeiconsIcon
@@ -242,7 +248,7 @@ const InlineEdit = React.forwardRef<HTMLSpanElement, InlineEditProps>(
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                aria-label={`Save ${ariaLabel}`}
+                aria-label={saveLabel}
                 onClick={commitSave}
               >
                 <HugeiconsIcon
@@ -262,7 +268,7 @@ const InlineEdit = React.forwardRef<HTMLSpanElement, InlineEditProps>(
             type="button"
             variant="ghost"
             size={resolvedSize === "md" ? "default" : resolvedSize}
-            aria-label={`Edit ${ariaLabel}${value ? `: ${value}` : ""}`}
+            aria-label={editLabel}
             onClick={openEdit}
             className={inlineEditViewRootVariants({ size: resolvedSize })}
           >

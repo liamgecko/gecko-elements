@@ -69,12 +69,17 @@ Set `rounded` for the approved pill treatment. Set `bordered` when the label nee
 
 ## Icons
 
-Use `leftIcon` or `rightIcon` when a symbol adds recognition or context to visible text. Badge sizes supplied icons automatically. Both positions may be used together.
+Use `leftIcon` or `rightIcon` when a symbol adds recognition or context to visible text. Pass Hugeicons glyph definitions directly; Badge renders them through the Elements icon renderer and owns sizing and decorative accessibility. Both positions may be used together.
 
 ```tsx
-<Badge variant="success" leftIcon={<CheckCircle />}>Complete</Badge>
-<Badge rightIcon={<ChevronRight />}>Advanced</Badge>
+import CheckCircle from "@hugeicons/core-free-icons/CircleCheckIcon";
+import ChevronRight from "@hugeicons/core-free-icons/ChevronRightIcon";
+
+<Badge variant="success" leftIcon={CheckCircle}>Complete</Badge>
+<Badge rightIcon={ChevronRight}>Advanced</Badge>
 ```
+
+Existing rendered React icons remain supported. Custom icon components must forward `className` and `aria-hidden` to their SVG or DOM element so Badge can size and hide them correctly.
 
 Icons are decorative because the visible Badge text owns the meaning. Always provide visible text. `rightIcon` cannot be combined with `dismissible` because the dismiss control owns the trailing position.
 
@@ -133,19 +138,19 @@ Positive finite values display. Values above nine display as `9+`. Zero, negativ
 
 ## Interface
 
-| Property                 | Type                                                                                       | Default       | Meaning                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------ |
-| `children`               | `React.ReactNode`                                                                          | —             | Required visible label content                                           |
-| `variant`                | `"primary" \| "secondary" \| "info" \| "warning" \| "destructive" \| "success" \| "light"` | `"secondary"` | Approved semantic colour treatment                                       |
-| `size`                   | `"xs" \| "sm" \| "md" \| "lg" \| "xl"`                                                     | `"sm"`        | Approved scale                                                           |
-| `bordered`               | `boolean`                                                                                  | `false`       | Adds the approved variant border                                         |
-| `rounded`                | `boolean`                                                                                  | `false`       | Uses the pill treatment                                                  |
-| `solid`                  | `boolean`                                                                                  | `false`       | Uses the stronger filled colour treatment                                |
-| `leftIcon`               | `React.ReactNode`                                                                          | none          | Automatically sized decorative leading icon                              |
-| `rightIcon`              | `React.ReactNode`                                                                          | none          | Automatically sized decorative trailing icon; unavailable with dismissal |
-| `dismissible`            | `true \| { label?: string; ariaLabel?: string; onDismiss?: () => void }`                   | `false`       | Adds the internal dismiss control and removal behaviour                  |
-| `notificationCount`      | `number`                                                                                   | none          | Automatically positioned unread count; hidden unless positive and finite |
-| Native `span` properties | `React.ComponentProps<"span">`                                                             | —             | Labeling and layout integration                                          |
+| Property                 | Type                                                                                       | Default       | Meaning                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------- |
+| `children`               | `React.ReactNode`                                                                          | —             | Required visible label content                                                        |
+| `variant`                | `"primary" \| "secondary" \| "info" \| "warning" \| "destructive" \| "success" \| "light"` | `"secondary"` | Approved semantic colour treatment                                                    |
+| `size`                   | `"xs" \| "sm" \| "md" \| "lg" \| "xl"`                                                     | `"sm"`        | Approved scale                                                                        |
+| `bordered`               | `boolean`                                                                                  | `false`       | Adds the approved variant border                                                      |
+| `rounded`                | `boolean`                                                                                  | `false`       | Uses the pill treatment                                                               |
+| `solid`                  | `boolean`                                                                                  | `false`       | Uses the stronger filled colour treatment                                             |
+| `leftIcon`               | `IconSvgElement \| React.ReactNode`                                                        | none          | Automatically rendered and sized decorative leading icon                              |
+| `rightIcon`              | `IconSvgElement \| React.ReactNode`                                                        | none          | Automatically rendered and sized decorative trailing icon; unavailable with dismissal |
+| `dismissible`            | `true \| { label?: string; ariaLabel?: string; onDismiss?: () => void }`                   | `false`       | Adds the internal dismiss control and removal behaviour                               |
+| `notificationCount`      | `number`                                                                                   | none          | Automatically positioned unread count; hidden unless positive and finite              |
+| Native `span` properties | `React.ComponentProps<"span">`                                                             | —             | Labeling and layout integration                                                       |
 
 ## Styling contract
 

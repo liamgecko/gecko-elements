@@ -1,3 +1,11 @@
-.emoji-picker-panel [frimousse-category] {
-  pointer-events: auto;
+/* Emoji Mart exposes these host properties across its shadow boundary. */
+.emoji-picker-panel em-emoji-picker {
+  --border-radius: var(--radius-xl);
+  --font-family: var(--font-sans);
+  --font-size: 14px;
+  --shadow: none;
+  --color-border: var(--border);
+  --color-border-over: var(--border);
+  height: min(300px, calc(100vh - 2rem));
+  max-width: calc(100vw - 2rem);
 }

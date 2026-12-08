@@ -109,25 +109,64 @@ function getInitials(name: string, size: ResolvedAvatarSize) {
     return firstInitial.toUpperCase();
   }
 
-  const lastInitial = Array.from(words.at(-1) ?? "")[0] ?? "";
+  const lastInitial = Array.from(words[words.length - 1] ?? "")[0] ?? "";
   return `${firstInitial}${lastInitial}`.toUpperCase();
+}
+
+// Saved user colours are six-digit hex values, matching the profile setting.
+function getFallbackColorStyle(color?: string): React.CSSProperties | undefined {
+  if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return undefined;
+
+  const channels = [1, 3, 5].map((offset) => {
+    const channel = parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance =
+    channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  const blackContrast = (luminance + 0.05) / 0.05;
+  const whiteContrast = 1.05 / (luminance + 0.05);
+
+  return {
+    backgroundColor: color,
+    color: blackContrast >= whiteContrast ? "#000000" : "#ffffff",
+  };
 }
 
 const Avatar = /* @__PURE__ */ withRef(function Avatar({
   className,
   name,
   size = "default",
+  fallbackColor,
   status,
+  statusLabel,
   notification,
+  notificationLabel = "Unread activity",
+  "aria-describedby": ariaDescribedBy,
   children,
   ...props
 }: Omit<AvatarPrimitive.Root.Props, "children" | "role" | "aria-label"> & {
   name: string;
+  fallbackColor?: string;
   size?: AvatarSize;
   status?: AvatarStatus;
+  statusLabel?: string;
   notification?: boolean;
+  notificationLabel?: string;
   children?: React.ReactNode;
 }) {
+  const descriptionId = React.useId();
+  const statusId = `${descriptionId}-status`;
+  const notificationId = `${descriptionId}-notification`;
+  const accessibleDescription =
+    [
+      ariaDescribedBy,
+      status != null ? statusId : null,
+      notification ? notificationId : null,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
   const resolvedSize = sizeMap[size];
   const childArray = React.Children.toArray(children);
   const avatarChildren: React.ReactNode[] = [];
@@ -156,6 +195,7 @@ const Avatar = /* @__PURE__ */ withRef(function Avatar({
       data-size={resolvedSize}
       role="img"
       aria-label={name}
+      aria-describedby={accessibleDescription}
       className={cn(
         "rounded-full group/avatar relative flex shrink-0 select-none ring-2 ring-background data-[size=xs]:ring-1 data-[size=sm]:ring-1",
         "data-[size=xs]:size-4 data-[size=sm]:size-5 data-[size=md]:size-6 data-[size=lg]:size-7 data-[size=xl]:size-8 data-[size=2xl]:size-9 data-[size=3xl]:size-12",
@@ -164,19 +204,23 @@ const Avatar = /* @__PURE__ */ withRef(function Avatar({
       {...props}
     >
       {avatarChildren}
-      <AvatarFallback>{getInitials(name, resolvedSize)}</AvatarFallback>
+      <AvatarFallback style={getFallbackColorStyle(fallbackColor)}>
+        {getInitials(name, resolvedSize)}
+      </AvatarFallback>
       {status != null && (
         <AvatarBadge
+          id={statusId}
           position="status"
           className={statusClass[status]}
-          accessibleLabel={`Status: ${status}`}
+          accessibleLabel={statusLabel ?? `Status: ${status}`}
         />
       )}
       {notification && (
         <AvatarBadge
+          id={notificationId}
           position="notification"
           className="bg-notification"
-          accessibleLabel="Unread activity"
+          accessibleLabel={notificationLabel}
         />
       )}
     </AvatarPrimitive.Root>

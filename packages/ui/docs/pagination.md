@@ -71,6 +71,15 @@ Use PaginationEllipsis only to represent an omitted range of page links. It is n
 
 Keep the number of page links short enough to reflow without horizontal scrolling. Use an ellipsis for skipped ranges rather than shrinking targets or truncating page numbers.
 
+## Standalone controls
+
+Use `PaginationControls` for a controlled collection with a page selector and
+previous and next buttons. Pass one-based `page`, `totalPages` and
+`onPageChange`. Set `pageSize`, `pageSizeOptions` and `onPageSizeChange`
+to add the size selector. The caller owns the collection, summary and page
+updates. Use `labels` to translate the controls and `PaginationEllipsis.text`
+for the hidden label in a link-based paginator.
+
 ## Interface
 
 | Property                      | Type                 | Default        | Meaning                                               |

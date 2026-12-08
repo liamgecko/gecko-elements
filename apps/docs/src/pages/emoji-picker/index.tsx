@@ -539,8 +539,14 @@ export function EmojiPickerPage() {
                 "Shows a control in the tray that opens the full picker.",
             },
             {
+              name: "pickerProps",
+              type: "EmojiPickerOptions",
+              description:
+                "Configures Emoji Mart's locale, categories, preview, skin tones and other panel options. Panel pickerProps override root options.",
+            },
+            {
               name: "onEmojiSelect",
-              type: "(emoji: string) => void",
+              type: "(emoji: string, selection: EmojiPickerSelection) => void",
               description:
                 "Runs with the selected emoji, then the overlay closes.",
             },
@@ -568,8 +574,8 @@ export function EmojiPickerPage() {
           description={
             <>
               See the{" "}
-              <DocsExternalLink href="https://frimousse.liveblocks.io">
-                Frimousse API
+              <DocsExternalLink href="https://github.com/missive/emoji-mart">
+                Emoji Mart API
               </DocsExternalLink>{" "}
               and the{" "}
               <DocsExternalLink href="https://base-ui.com/react/components/popover">

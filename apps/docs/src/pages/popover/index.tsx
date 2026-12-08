@@ -658,6 +658,23 @@ const form = useForm<z.infer<typeof formSchema>>({
                 defaultValue: "0",
                 description: "Shifts the panel along its alignment axis.",
               },
+              {
+                name: "collisionBoundary",
+                type: "Base UI Positioner collisionBoundary",
+                description:
+                  "Constrains collision handling to the supplied boundary.",
+              },
+              {
+                name: "collisionPadding",
+                type: "Base UI Positioner collisionPadding",
+                description: "Sets clearance from the collision boundary.",
+              },
+              {
+                name: "portalProps",
+                type: "{ container?: Base UI Portal container; keepMounted?: boolean }",
+                description:
+                  "Configures portal placement and whether closed content remains mounted.",
+              },
             ]}
           />
         </ChildSection>

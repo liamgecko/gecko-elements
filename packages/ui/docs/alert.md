@@ -29,8 +29,18 @@ Import Button separately when the Alert has an action.
 ```text
 Alert
 ├── AlertTitle
-├── AlertDescription
+├── AlertDescription (optional)
 └── AlertAction (optional)
+```
+
+Use `AlertTitle` for the primary message, including alerts containing only one
+message. Use `AlertDescription` only for supplementary explanation, details or
+supporting content.
+
+```tsx
+<Alert variant="info">
+  <AlertTitle>No matching results found</AlertTitle>
+</Alert>
 ```
 
 `AlertAction` is a positioned wrapper. It does not create an interactive control. Put one Button or link inside it and give that control a visible, verb-first label. Omit the Button variant: `AlertAction` automatically applies the same contextual treatment as the dismiss control and inherits semantic hover and focus states from the owning Alert.
@@ -42,9 +52,7 @@ Alert
     Reconnect the integration to continue receiving updates.
   </AlertDescription>
   <AlertAction>
-    <Button size="sm">
-      Reconnect
-    </Button>
+    <Button size="sm">Reconnect</Button>
   </AlertAction>
 </Alert>
 ```

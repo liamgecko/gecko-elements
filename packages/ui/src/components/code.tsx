@@ -43,6 +43,8 @@ type CodeBlockProps = {
   language: CodeLanguage;
   showCopyButton?: boolean;
   copyLabel?: string;
+  copySuccessMessage?: string;
+  copyErrorMessage?: string;
   /** Set to -1 when the copy button should be the only sequential Tab stop. */
   tabIndex?: 0 | -1;
 };
@@ -98,19 +100,31 @@ function escapeHtml(input: string) {
 
 async function copyText(text: string) {
   if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // A rejected clipboard write can still succeed through selection copying.
+    }
   }
 
+  const previousFocus = document.activeElement;
   const el = document.createElement("textarea");
   el.value = text;
   el.setAttribute("readonly", "");
   el.style.position = "fixed";
   el.style.top = "-9999px";
   document.body.appendChild(el);
-  el.select();
-  document.execCommand("copy");
-  document.body.removeChild(el);
+
+  try {
+    el.select();
+    if (!document.execCommand("copy")) throw new Error("Copy failed");
+  } finally {
+    el.remove();
+    if (previousFocus instanceof HTMLElement) {
+      previousFocus.focus({ preventScroll: true });
+    }
+  }
 }
 
 export function Code(props: CodeProps) {
@@ -137,6 +151,8 @@ function CodeBlock({
   language,
   showCopyButton = false,
   copyLabel = "Copy",
+  copySuccessMessage = "Copied",
+  copyErrorMessage = "Failed to copy",
   tabIndex = 0,
 }: CodeBlockProps) {
   const isDark = useIsDarkMode();
@@ -213,10 +229,10 @@ function CodeBlock({
                       setIsCopying(true);
                       await copyText(code);
                       setCopied(true);
-                      toast.add({ title: "Copied", type: "success" });
+                      toast.add({ title: copySuccessMessage, type: "success" });
                       window.setTimeout(() => setCopied(false), 1800);
                     } catch {
-                      toast.add({ title: "Failed to copy", type: "error" });
+                      toast.add({ title: copyErrorMessage, type: "error" });
                     } finally {
                       setIsCopying(false);
                     }
@@ -255,7 +271,7 @@ function CodeBlock({
               }
             />
             <TooltipContent side="bottom">
-              <p>{copied ? "Copied" : copyLabel}</p>
+              <p>{copied ? copySuccessMessage : copyLabel}</p>
             </TooltipContent>
           </Tooltip>
         </div>

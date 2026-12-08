@@ -68,6 +68,11 @@ Set `showCopyButton` when people are expected to reuse the complete block, such 
 
 Set `copyLabel` to a concise action that identifies what will be copied, such as `"Copy embed code"` or `"Copy command"`. Code snippet copies the exact `code` string and owns the Button, Tooltip, success state and Toast feedback.
 
+Supply `copySuccessMessage` and `copyErrorMessage` when the application owns
+translated feedback. The success message is used by the Toast and the copied
+Tooltip state. Clipboard rejection falls back to selection copying; a failed
+fallback reports failure rather than success and restores the previous focus.
+
 The copy icon transitions to a check using the library’s contextual icon motion and keeps the success state visible long enough to register. Reduced-motion preferences retain an opacity-only transition.
 
 Copy is intentionally unavailable for inline Code. Use block Code when a value needs a copy action.
@@ -108,14 +113,16 @@ Callers do not provide loading, highlighted HTML, or error states.
 
 ### Block Code
 
-| Property         | Type                                                                                            | Default  | Meaning                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------- |
-| `variant`        | `"block"`                                                                                       | required | Selects block presentation                      |
-| `code`           | `string`                                                                                        | required | Exact content displayed and copied              |
-| `language`       | `"text" \| "tsx" \| "ts" \| "jsx" \| "js" \| "json" \| "bash" \| "css" \| "html" \| "markdown"` | required | Approved syntax-highlighting language           |
-| `showCopyButton` | `boolean`                                                                                       | `false`  | Adds the library-owned copy action              |
-| `copyLabel`      | `string`                                                                                        | `"Copy"` | Accessible name and Tooltip for the copy action |
-| `className`      | `string`                                                                                        | none     | Parent-layout integration only                  |
+| Property             | Type                                                                                            | Default            | Meaning                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------- |
+| `variant`            | `"block"`                                                                                       | required           | Selects block presentation                      |
+| `code`               | `string`                                                                                        | required           | Exact content displayed and copied              |
+| `language`           | `"text" \| "tsx" \| "ts" \| "jsx" \| "js" \| "json" \| "bash" \| "css" \| "html" \| "markdown"` | required           | Approved syntax-highlighting language           |
+| `showCopyButton`     | `boolean`                                                                                       | `false`            | Adds the library-owned copy action              |
+| `copyLabel`          | `string`                                                                                        | `"Copy"`           | Accessible name and Tooltip for the copy action |
+| `copySuccessMessage` | `string`                                                                                        | `"Copied"`         | Success Toast and copied Tooltip text           |
+| `copyErrorMessage`   | `string`                                                                                        | `"Failed to copy"` | Failure Toast text                              |
+| `className`          | `string`                                                                                        | none               | Parent-layout integration only                  |
 
 Block Code also accepts `tabIndex?: 0 | -1` (default `0`) for the scrollable region. This does not change the copy button’s Tab order.
 

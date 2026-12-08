@@ -80,6 +80,10 @@ export type MetricCardProps = React.ComponentProps<"div"> & {
   sparkline?: MetricCardSparkline;
   menuItems?: MetricCardMenuItem[];
   menuLabel?: string;
+  onAction?: React.MouseEventHandler<HTMLButtonElement>;
+  actionLabel?: string;
+  selected?: boolean;
+  disabled?: boolean;
 };
 
 function sentimentTextClass(sentiment: MetricCardSentiment) {
@@ -116,12 +120,14 @@ function MetricCardTitleRow({
   helpLabel,
   menuItems,
   menuLabel,
+  hasPrimaryAction,
 }: {
   title: React.ReactNode;
   helpText?: React.ReactNode;
   helpLabel?: string;
   menuItems?: MetricCardMenuItem[];
   menuLabel?: string;
+  hasPrimaryAction: boolean;
 }) {
   return (
     <CardHeader className="border-b-0 px-5 pt-5 pb-0">
@@ -138,6 +144,9 @@ function MetricCardTitleRow({
                         type="button"
                         variant="ghost"
                         size="icon-xs"
+                        className={
+                          hasPrimaryAction ? "relative z-10" : undefined
+                        }
                         aria-label={metricControlLabel({
                           title,
                           label: helpLabel,
@@ -172,6 +181,7 @@ function MetricCardTitleRow({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
+                    className={hasPrimaryAction ? "relative z-10" : undefined}
                     aria-label={metricControlLabel({
                       title,
                       label: menuLabel,
@@ -358,20 +368,42 @@ export const MetricCard = /* @__PURE__ */ withRef(function MetricCard({
   sparkline,
   menuItems,
   menuLabel,
+  onAction,
+  actionLabel,
+  selected,
+  disabled,
   className,
   ...props
 }: MetricCardProps) {
   return (
     <Card
-      className={cn("@container/metric-card rounded-md", className)}
+      className={cn(
+        "@container/metric-card rounded-md",
+        onAction && "relative",
+        onAction && selected && "border-primary bg-muted/50",
+        className,
+      )}
       {...props}
     >
+      {onAction && (
+        <button
+          type="button"
+          className="absolute inset-0 z-1 rounded-[inherit] enabled:cursor-pointer enabled:hover:bg-muted/30 enabled:active:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed"
+          aria-label={
+            actionLabel ?? (typeof title === "string" ? title : "Select metric")
+          }
+          aria-pressed={selected}
+          disabled={disabled}
+          onClick={onAction}
+        />
+      )}
       <MetricCardTitleRow
         title={title}
         helpText={helpText}
         helpLabel={helpLabel}
         menuItems={menuItems}
         menuLabel={menuLabel}
+        hasPrimaryAction={Boolean(onAction)}
       />
 
       <CardContent className={cn("px-5 pb-5 pt-2", sparkline && "pb-4")}>
@@ -391,7 +423,7 @@ export const MetricCard = /* @__PURE__ */ withRef(function MetricCard({
         </div>
 
         {sparkline ? (
-          <div className="mt-3">
+          <div className={cn("mt-3", onAction && "relative z-10")}>
             <MetricCardSparklineChart sparkline={sparkline} title={title} />
           </div>
         ) : null}

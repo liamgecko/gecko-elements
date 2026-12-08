@@ -91,9 +91,25 @@ Each active category renders one segmented filter chip. The library owns its cat
 
 Category menus are searchable by default. Set `searchable: false` for a short option list where every choice is immediately visible. Use `searchPlaceholder` when the generated `Search {category}` prompt is not natural or specific enough.
 
-The value menu sizes to the widest option or search placeholder and keeps the placeholder width reserved while filtering. Filter category, value, operator and Sort menus are capped at 20rem (320px at the default root size), or the available viewport height when smaller. Longer menus scroll internally and contain overscroll.
+Filter and Sort menus size to their content up to 20rem (320px at the default root size), or the available viewport width when smaller. Long option labels stay on one line and use an ellipsis. The full label remains available on pointer hover, for assistive technology and for search. The top-level Filter category menu uses the available height and scrolls when its categories do not fit. Option menus and the Sort menu scroll at 20rem or the available height, whichever is smaller.
 
 A category without options is disabled. A Filter without categories has a disabled trigger.
+
+### Remote and single-select categories
+
+Use `searchQuery` and `onSearchChange` for remote categories. Supply results
+as `options`, plus `loading`, `error` and an optional `emptyLabel`. Use
+`onOpenChange` to load initial options and `selectedOptions` to keep selected
+labels available when they are outside the current results. Use
+`selectionMode="single"` for a radio menu. Multi-select is the default.
+
+Supply `operatorOptions` to restrict a category to the operators supported by
+the caller. A single allowed operator appears as a label in the active chip.
+The caller owns the meaning and query behaviour of each operator.
+
+Set `editor` with `render(close)`, an optional active `summary`, and
+`onClear` for values that need a custom editor. The caller owns the editor’s
+value and commits it before calling `close`.
 
 ## Data table composition
 
@@ -158,6 +174,17 @@ const presets = [
 ```
 
 Keep date calculations in the local timezone. The product converts the emitted range to the format required by its data source.
+
+### Open-ended and localised date ranges
+
+The default custom editor applies a complete range. Enable `allowOpenEnded`
+for direct From and To entry and one-sided ranges. `min` and `max` constrain
+calendar and typed dates. Pass `dateBasis="utc"` for UTC calendar days or omit
+it for local dates. `locale` configures the calendar. Use `labels` for the
+input, clear and preset labels, and `formatRange` for the selected summary.
+
+Use `DateRangeEditor` with `onApply` to embed the same fields in a custom
+filter editor. Apply commits its draft. Open it with the current value.
 
 ## Trigger choices
 

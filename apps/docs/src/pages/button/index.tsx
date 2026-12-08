@@ -43,6 +43,10 @@ const presetExamples = [
   { preset: "retry", label: "Retry", variant: "outline" },
   { preset: "next", label: "Next", variant: "default" },
   { preset: "previous", label: "Previous", variant: "outline" },
+  { preset: "check", label: "Confirm changes", variant: "default" },
+  { preset: "login", label: "Log in", variant: "default" },
+  { preset: "upload", label: "Upload file", variant: "outline" },
+  { preset: "view", label: "View item", variant: "outline" },
 ] satisfies Array<{ preset: ButtonPreset; label: string; variant: string }>;
 
 export function ButtonPage() {

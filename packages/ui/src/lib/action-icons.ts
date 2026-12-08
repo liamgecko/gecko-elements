@@ -13,9 +13,17 @@ import CheckmarkSquare03Icon from "@hugeicons/core-free-icons/CheckmarkSquare03I
 
 import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
+import CheckIcon from "@hugeicons/core-free-icons/CheckIcon";
+import Login01Icon from "@hugeicons/core-free-icons/Login01Icon";
+import Upload01Icon from "@hugeicons/core-free-icons/Upload01Icon";
+import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
 
 /** Shared action meaning. Labels, permissions and handlers belong to the app. */
 export const actionIcons = {
+  check: CheckIcon,
+  login: Login01Icon,
+  upload: Upload01Icon,
+  view: ViewIcon,
   next: ChevronRightIcon,
   previous: ChevronLeftIcon,
   retry: ReloadIcon,

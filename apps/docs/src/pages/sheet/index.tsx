@@ -513,6 +513,13 @@ export function SheetPage() {
                 "On SheetContent. Shows the close button in the panel.",
             },
             {
+              name: "closeButtonText",
+              type: "string",
+              defaultValue: '"Close"',
+              description:
+                "On SheetContent. Translated accessible name of the corner close action.",
+            },
+            {
               name: "hideOverlay",
               type: "boolean",
               defaultValue: "false",

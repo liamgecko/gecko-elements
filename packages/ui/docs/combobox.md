@@ -123,6 +123,9 @@ Set `showClear` when an optional current selection should be easy to remove. The
 
 Only set `showTrigger={false}` when the design explicitly requires the field to open through typing or focus alone. Do not replace either control with custom chrome.
 
+For a custom accessible name or layout, place `ComboboxClear` inside the
+combobox. Use `ComboboxInput showClear` for the standard integrated control.
+
 ## Groups
 
 Use ComboboxGroup with ComboboxLabel when real categories make a long list easier to scan. Use ComboboxCollection to render the group’s items and ComboboxSeparator between groups. Do not group options solely for decoration.

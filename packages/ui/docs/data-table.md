@@ -100,7 +100,7 @@ This diagram describes library internals, not application composition. Applicati
 
 Add only the behaviour the task requires. Do not enable the full toolbar by default.
 
-Use `toolbar.actions` for actions on the collection, such as changing the order of fields. Pass an Elements Button or Dropdown menu with its own translated label, permissions and handler. The action appears after the column toggle in the trailing toolbar group; it is independent of row and selected-row actions. Do not use this slot for primary page creation or unrelated page actions.
+Use `toolbar.actions` for actions on the collection, such as changing the order of fields. Pass an Elements Button or Dropdown menu with its own translated label, permissions and handler. Collection actions follow selected-row actions in the trailing toolbar group. The column selector comes last. Do not use this slot for primary page creation or unrelated page actions.
 
 ```tsx
 <DataTable
@@ -145,12 +145,14 @@ Use TanStack's `size`, `minSize`, `maxSize` and `DataTableColumnMeta.grow` on le
 
 | Configuration                                | Behaviour                                                           |
 | -------------------------------------------- | ------------------------------------------------------------------- |
-| No `size`                                    | Flexible column, minimum 200 CSS px, equal share of remaining space |
+| No explicit sizing                           | Uses the shared sizing defaults for the column key                  |
 | `size: 136`                                  | Fixed 136 CSS px width by default                                   |
 | `minSize: 180`                               | Minimum width for a flexible column                                 |
 | `meta: { grow: 2 }`                          | Receives twice the extra space of a flexible column with weight 1   |
 | `maxSize: 400`                               | Caps growth; remaining space goes to other flexible columns         |
 | `size` plus an explicit positive `meta.grow` | Flexible; its minimum, maximum and weight control the allocation    |
+
+Common name, title and subject keys receive a growth weight of 3. Recognised date, type, status, count and lock keys use compact fixed widths. Other columns start at 200px with a growth weight of 1. Setting any of `size`, `minSize`, `maxSize` or `meta.grow` opts the column out of key-based defaults and preserves the explicit sizing rules below.
 
 Sizes must be positive, `maxSize` must be at least `minSize`, and growth weights must be finite and non-negative. `size` on a fixed column is clamped to any explicitly supplied minimum and maximum. A `grow` value of zero makes a column fixed; without a size its default width is 200px.
 
@@ -171,7 +173,7 @@ The 2:3 weighting applies to **extra space after minimum widths**, not the colum
 
 Leave at least one meaningful text column flexible to fill an ordinary table's container. When all columns are fixed or reach their maximums, unused space remains outside the table instead of stretching fixed columns. Do not add a blanket minimum table width or enable scrolling based on column count. The sum of actual column minimums determines when horizontal scrolling is necessary. Choose minimums for the content and translations, then verify the smallest supported desktop panel.
 
-Plain values and inline text/link renderers use a bounded single line with an ellipsis. Truncated text retains its full DOM value and reveals a tooltip on hover or keyboard focus; non-truncated text adds no tab stop. This prevents long values, URLs and non-wrapping date spans from painting over adjacent columns. Header text follows the same rule while sort/help controls keep their space.
+Plain values and inline text/link renderers use a bounded single line with an ellipsis. Truncated text retains its full DOM value and reveals a tooltip on hover or keyboard focus; non-truncated text adds no tab stop. This prevents long values, URLs and non-wrapping date spans from painting over adjacent columns. Automatically sized leaf columns reserve enough width for the rendered header label, sort and help controls, and cell padding. Columns with an explicit size or maximum retain their existing header truncation and tooltip behaviour.
 
 Choose readable widths for each content type rather than relying on the generic 200px minimum: for example, a 240px minimum for names, 260px for a long formatted date, 220px for timezones, and 112px for counts. These are examples, not content-measurement rules. The table scrolls when these widths do not fit; never force it to compress them.
 
@@ -266,6 +268,15 @@ Only list columns whose renderers contain non-interactive content. Remove existi
 Import `DataTableRowLinkConfig<TData>` from the DataTable entry point when declaring shared configuration. Row links also work with advanced provider composition and expandable rows; navigation and expansion remain separate controls.
 
 ## Row actions
+
+The trailing action column stays visible at the inline end of the table while other columns scroll horizontally.
+
+`DataTableRowActionsTrigger` is the shared row-menu button, exported from this
+entry point for table integrations such as Admin's existing ListView. Compose it
+with `DropdownMenuTrigger` through `render`, supplying the row-specific translated
+`aria-label` and any disabled state. It uses the same ghost, icon-sm ellipsis
+button as DataTable, without a dropdown chevron. Do not override its appearance.
+It does not require DataTable context; product code still owns the menu actions.
 
 Visible row actions use Dropdown menu. Right-click on a `rowLink` anchor uses the native browser link menu, not the Context menu component. Do not intercept `contextmenu` or wrap the table or linked cells in ContextMenuTrigger; DataTable does not expose a custom row context-menu integration.
 
@@ -389,7 +400,7 @@ Use `rowSelection` alone only when an advanced composition consumes selection st
 
 ## Pagination and data ownership
 
-Pagination is opt-in. Without the `pagination` prop, Data table renders every filtered row. With it, Data table owns client-side pagination and displays the approved page-size and page-navigation controls.
+Pagination is opt-in. Without the `pagination` prop, Data table renders every filtered row. With it, Data table owns client-side pagination and displays the approved page-size and page-navigation controls in a muted footer beneath the rounded table surface.
 
 Pagination controls remain inline within their leading and trailing groups. Its Select triggers use compact content-appropriate widths rather than the full-width form-field treatment.
 
@@ -454,7 +465,7 @@ meta: {
 
 Import Skeleton from `@geckolabs/elements/components/skeleton`. A table cannot infer the height of arbitrary custom content before it arrives; its skeleton must reserve that space explicitly.
 
-Use `labels` for loading, retry, empty-state, pagination and row-selection/action text. Count and page labels accept formatters. Use `toolbar.columnToggle.triggerLabel`, `toolbar.filters.labels`, `selectActionsLabels` and `DataTableColumnHeader.sortLabels` for the corresponding controls. Existing English defaults remain unchanged.
+Use `labels` for loading, retry, empty-state, pagination and row-selection/action text. Count and page labels accept formatters. Use `toolbar.columnToggle.triggerLabel`, `toolbar.filters.labels`, `selectActionsLabels` and `DataTableColumnHeader.sortLabels` for the corresponding controls. The column picker is disabled when it has fewer than two selectable columns. Use `toolbar.columnToggle.disabledTooltip` to translate its explanation, which defaults to “No columns to select”.
 
 Do not pass a page-size value outside the approved 15, 25 and 50 options. Unsupported initial sizes fall back to 15.
 

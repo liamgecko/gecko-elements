@@ -74,6 +74,10 @@ Use a button only for an action or disclosure that does not navigate. Preserve `
 
 When the rail is icon-collapsed, a menu item containing `SidebarMenuButton` and `SidebarMenuSub` becomes a dropdown. It must remain operable by hover, click and keyboard. The dropdown opens toward the content side of the rail.
 
+Collapsed entries retain their supplied `href`, `target` and `rel`, including
+entries with adjacent action menus. Native navigation remains available when no
+click handler intercepts it; opening the action menu must not navigate.
+
 ## State and persistence
 
 `SidebarProvider` supports controlled and uncontrolled state:

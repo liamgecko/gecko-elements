@@ -53,7 +53,7 @@ export function createExpandColumn<TData>(): ColumnDef<TData> {
       cellLayout: "content",
       headerClassName: "w-10",
       cellClassName: "w-10",
-      skeleton: <Skeleton className="size-7 motion-reduce:animate-none" />,
+      skeleton: <Skeleton className="size-7" />,
     } satisfies DataTableColumnMeta,
     header: () => <span className="sr-only">Expand</span>,
     cell: () => <TableExpandableRowTrigger />,
@@ -132,9 +132,8 @@ export function createActionsColumn<TData>(
     id: "actions",
     meta: {
       cellLayout: "content",
-      skeleton: (
-        <Skeleton className="ms-auto size-7 motion-reduce:animate-none" />
-      ),
+      cellClassName: "px-2",
+      skeleton: <Skeleton className="ms-auto size-7" />,
     } satisfies DataTableColumnMeta,
     size: 48,
     minSize: 48,

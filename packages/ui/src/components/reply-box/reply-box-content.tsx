@@ -28,6 +28,10 @@ import type { ReplyBoxTrayItem } from "./reply-box-actions";
 
 export type ReplyBoxContentProps = {
   placeholder?: string;
+  onDropFiles?: (files: File[]) => void;
+  onPasteFiles?: (files: File[]) => void;
+  uploading?: boolean;
+  children?: React.ReactNode;
   /** Only used when variant is `basic`. */
   items?: ReplyBoxTrayItem[];
   /** Only used when variant is `basic`. */
@@ -39,17 +43,82 @@ export type ReplyBoxContentProps = {
 
 export function ReplyBoxContent({
   placeholder,
+  onDropFiles,
+  onPasteFiles,
+  uploading,
+  children,
   items,
   showSend = true,
   textareaProps,
   inputProps,
   className,
 }: ReplyBoxContentProps) {
-  const { variant, expanded, noteMode, stopEnabled, onSend, onStop, sendIcon } =
-    useReplyBox();
+  const {
+    variant,
+    expanded,
+    noteMode,
+    stopEnabled,
+    onSend,
+    onStop,
+    sendIcon,
+    sendDisabled,
+    sending,
+    labels,
+  } = useReplyBox();
   const resolvedPlaceholder =
-    placeholder ?? (noteMode ? "Type your note…" : "Type your message…");
-  const accessibleLabel = noteMode ? "Internal note" : "Message";
+    placeholder ??
+    (noteMode ? labels.notePlaceholder : labels.messagePlaceholder);
+  const accessibleLabel = noteMode ? labels.note : labels.message;
+  const [dragging, setDragging] = React.useState(false);
+  const dragDepth = React.useRef(0);
+  const fileEvents: React.HTMLAttributes<HTMLDivElement> = {
+    onDragEnter:
+      onDropFiles &&
+      ((event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        dragDepth.current += 1;
+        setDragging(true);
+      }),
+    onDragOver:
+      onDropFiles &&
+      ((event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = uploading ? "none" : "copy";
+      }),
+    onDragLeave:
+      onDropFiles &&
+      (() => {
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setDragging(false);
+      }),
+    onDrop:
+      onDropFiles &&
+      ((event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        dragDepth.current = 0;
+        setDragging(false);
+        const files = Array.from(event.dataTransfer.files);
+        if (!uploading && files.length) onDropFiles(files);
+      }),
+    onPaste:
+      onPasteFiles &&
+      ((event) => {
+        if (event.defaultPrevented || !event.clipboardData.files.length) return;
+        event.preventDefault();
+        if (!uploading) onPasteFiles(Array.from(event.clipboardData.files));
+      }),
+  };
+  const attachmentStatus = (uploading || dragging) && (
+    <div
+      role="status"
+      className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-md border border-dashed border-primary bg-background/95 px-3 text-sm"
+    >
+      {uploading ? labels.uploading : labels.dropFiles}
+    </div>
+  );
 
   const inputClassName =
     inputProps && "className" in inputProps
@@ -67,7 +136,9 @@ export function ReplyBoxContent({
       <div
         data-slot="reply-box-content"
         className={cn("relative flex items-center gap-2 p-2", className)}
+        {...fileEvents}
       >
+        {attachmentStatus}
         <input
           data-slot="reply-box-input"
           aria-label={accessibleLabel}
@@ -91,6 +162,7 @@ export function ReplyBoxContent({
               if (isReplyBoxTrayBuiltin(item)) {
                 const action = getReplyBoxAction(item);
                 const Icon = action.icon;
+                const actionLabel = labels.actions?.[item] ?? action.label;
                 return (
                   <TooltipProvider key={key}>
                     <Tooltip>
@@ -101,12 +173,12 @@ export function ReplyBoxContent({
                               Icon,
                               getReplyBoxActionIconProps(item),
                             )}
-                            <span className="sr-only">{action.label}</span>
+                            <span className="sr-only">{actionLabel}</span>
                           </Button>
                         }
                       />
                       <TooltipContent side="top">
-                        <p>{action.label}</p>
+                        <p>{actionLabel}</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -123,6 +195,9 @@ export function ReplyBoxContent({
                           type="button"
                           variant="ghost"
                           size="icon-xs"
+                          disabled={item.disabled}
+                          loading={item.loading}
+                          aria-pressed={item.pressed}
                           onClick={item.onClick}
                         >
                           {renderGeckoIcon(Icon, replyBoxActionIconProps)}
@@ -144,7 +219,11 @@ export function ReplyBoxContent({
           <Button
             type="button"
             size="icon-xs"
-            aria-label={noteMode ? "Add note" : showStop ? "Stop" : "Send"}
+            aria-label={
+              noteMode ? labels.addNote : showStop ? labels.stop : labels.send
+            }
+            disabled={!showStop && sendDisabled}
+            loading={!showStop && sending}
             onClick={() => {
               if (showStop) {
                 onStop?.();
@@ -183,22 +262,27 @@ export function ReplyBoxContent({
       data-slot="reply-box-content"
       className={cn(
         "bg-transparent",
+        (onDropFiles || uploading) && "relative",
         expanded && "flex min-h-0 flex-1 flex-col",
         className,
       )}
+      {...fileEvents}
     >
-      <textarea
-        data-slot="reply-box-textarea"
-        aria-label={accessibleLabel}
-        placeholder={resolvedPlaceholder}
-        className={cn(
-          "appearance-none w-full min-w-0 resize-none bg-transparent border-0 text-sm outline-none ring-0 shadow-none focus:outline-none focus:ring-0 placeholder:text-muted-foreground p-4",
-          expanded ? "block h-full min-h-0 flex-1" : "min-h-28",
-          noteMode && "bg-transparent",
-          textareaClassFromProps,
-        )}
-        {...restTextareaProps}
-      />
+      {attachmentStatus}
+      {children ?? (
+        <textarea
+          data-slot="reply-box-textarea"
+          aria-label={accessibleLabel}
+          placeholder={resolvedPlaceholder}
+          className={cn(
+            "appearance-none w-full min-w-0 resize-none bg-transparent border-0 text-sm outline-none ring-0 shadow-none focus:outline-none focus:ring-0 placeholder:text-muted-foreground p-4",
+            expanded ? "block h-full min-h-0 flex-1" : "min-h-28",
+            noteMode && "bg-transparent",
+            textareaClassFromProps,
+          )}
+          {...restTextareaProps}
+        />
+      )}
     </div>
   );
 }

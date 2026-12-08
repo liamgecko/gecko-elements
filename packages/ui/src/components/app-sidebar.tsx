@@ -97,6 +97,7 @@ function AppSidebar({
 }
 
 type AppSidebarFavouriteItem = {
+  id?: string | number;
   path: string;
   label: string;
 };
@@ -127,15 +128,17 @@ type AppSidebarFavouritesProps = {
   labels?: Partial<AppSidebarFavouritesLabels>;
   items: readonly AppSidebarFavouriteItem[];
   activePath: string;
-  onSelect: (path: string) => void;
+  onSelect?: (path: string) => void;
+  target?: React.HTMLAttributeAnchorTarget;
   onRename?: (path: string, label: string) => void;
-  onDelete: (path: string) => void;
+  onDelete: (path: string, item: AppSidebarFavouriteItem) => void;
 };
 
 function AppSidebarFavourites({
   items,
   activePath,
   onSelect,
+  target,
   onRename,
   onDelete,
   labels: suppliedLabels,
@@ -172,7 +175,7 @@ function AppSidebarFavourites({
           )}
           <DropdownMenuItem
             variant="destructive"
-            onClick={() => onDelete(fav.path)}
+            onClick={() => onDelete(fav.path, fav)}
           >
             {labels.remove}
           </DropdownMenuItem>
@@ -183,10 +186,7 @@ function AppSidebarFavourites({
 
   return (
     <>
-      <SidebarGroup
-        data-slot="app-sidebar-favourites"
-        className="min-h-[50px]"
-      >
+      <SidebarGroup data-slot="app-sidebar-favourites" className="min-h-[50px]">
         <SidebarGroupLabel>{labels.heading}</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
@@ -213,14 +213,20 @@ function AppSidebarFavourites({
                       {items.map((fav) => {
                         const active = activePath === fav.path;
                         return (
-                          <SidebarMenuSubItem key={fav.path}>
+                          <SidebarMenuSubItem key={fav.id ?? fav.path}>
                             <SidebarMenuSubButton
                               href={fav.path}
+                              target={target}
+                              rel={target === "_blank" ? "noopener" : undefined}
                               isActive={active}
-                              onClick={(event) => {
-                                event.preventDefault();
-                                onSelect(fav.path);
-                              }}
+                              onClick={
+                                onSelect
+                                  ? (event) => {
+                                      event.preventDefault();
+                                      onSelect(fav.path);
+                                    }
+                                  : undefined
+                              }
                             >
                               <span>{fav.label}</span>
                             </SidebarMenuSubButton>
@@ -236,15 +242,28 @@ function AppSidebarFavourites({
               items.map((fav) => {
                 const active = activePath === fav.path;
                 return (
-                  <SidebarMenuItem key={fav.path} className="flex items-center">
+                  <SidebarMenuItem
+                    key={fav.id ?? fav.path}
+                    className="flex items-center"
+                  >
                     <SidebarMenuButton
-                      render={<a href={fav.path} />}
+                      render={
+                        <a
+                          href={fav.path}
+                          target={target}
+                          rel={target === "_blank" ? "noopener" : undefined}
+                        />
+                      }
                       tooltip={fav.label}
                       isActive={active}
-                      onClick={(event) => {
-                        event.preventDefault();
-                        onSelect(fav.path);
-                      }}
+                      onClick={
+                        onSelect
+                          ? (event) => {
+                              event.preventDefault();
+                              onSelect(fav.path);
+                            }
+                          : undefined
+                      }
                       className="flex-1 group-hover/menu-item:bg-sidebar-accent group-hover/menu-item:text-sidebar-accent-foreground"
                     >
                       <span>{fav.label}</span>
@@ -303,6 +322,7 @@ function AppSidebarFavourites({
 type AppSidebarNavChild = {
   label: string;
   href: string;
+  isActive?: boolean;
 };
 
 type AppSidebarNavItemBase = {
@@ -313,6 +333,7 @@ type AppSidebarNavItemBase = {
 
 type AppSidebarNavLeaf = AppSidebarNavItemBase & {
   href: string;
+  isActive?: boolean;
 };
 
 type AppSidebarNavGroup = AppSidebarNavItemBase & {
@@ -329,9 +350,14 @@ type AppSidebarNavProps = {
   activePath: string;
   onSelect: (href: string) => void;
   navigateOnGroupOpen?: boolean;
+  reopenOnActiveChange?: boolean;
 };
 
-function isChildActive(activePath: string | undefined, href: string) {
+function isChildActive(
+  activePath: string | undefined,
+  { href, isActive }: AppSidebarNavChild,
+) {
+  if (isActive !== undefined) return isActive;
   if (!activePath) return false;
   return activePath === href || activePath.startsWith(`${href}/`);
 }
@@ -341,12 +367,40 @@ function AppSidebarNav({
   activePath,
   onSelect,
   navigateOnGroupOpen = true,
+  reopenOnActiveChange = false,
 }: AppSidebarNavProps) {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const [expandedGroups, setExpandedGroups] = React.useState<
     Record<string, boolean>
   >({});
+  const activeGroupIds = items
+    .filter(
+      (item) =>
+        "items" in item &&
+        item.items.some((child) => isChildActive(activePath, child)),
+    )
+    .map((item) => item.id);
+  const [previousActiveGroupIds, setPreviousActiveGroupIds] =
+    React.useState(activeGroupIds);
+
+  // Reconcile route transitions before rendering children, without overriding
+  // a user's disclosure choice while the same group remains active.
+  if (
+    activeGroupIds.length !== previousActiveGroupIds.length ||
+    activeGroupIds.some((id) => !previousActiveGroupIds.includes(id))
+  ) {
+    setPreviousActiveGroupIds(activeGroupIds);
+    const newlyActiveGroupIds = activeGroupIds.filter(
+      (id) => !previousActiveGroupIds.includes(id),
+    );
+    if (reopenOnActiveChange && newlyActiveGroupIds.length > 0) {
+      setExpandedGroups((prevExpandedGroups) => ({
+        ...prevExpandedGroups,
+        ...Object.fromEntries(newlyActiveGroupIds.map((id) => [id, true])),
+      }));
+    }
+  }
 
   return (
     <SidebarGroup data-slot="app-sidebar-nav">
@@ -358,7 +412,7 @@ function AppSidebarNav({
             if ("items" in item) {
               const firstChildHref = item.items[0]!.href;
               const isGroupActive = item.items.some((child) =>
-                isChildActive(activePath, child.href),
+                isChildActive(activePath, child),
               );
               const isOpen =
                 item.id in expandedGroups
@@ -398,7 +452,7 @@ function AppSidebarNav({
                 <SidebarMenuSubItem key={child.href}>
                   <SidebarMenuSubButton
                     href={child.href}
-                    isActive={isChildActive(activePath, child.href)}
+                    isActive={isChildActive(activePath, child)}
                     onClick={(event) => {
                       event.preventDefault();
                       onSelect(child.href);
@@ -451,7 +505,7 @@ function AppSidebarNav({
             }
 
             const href = item.href;
-            const active = isChildActive(activePath, href);
+            const active = isChildActive(activePath, item);
             return (
               <SidebarMenuItem key={item.id}>
                 <SidebarMenuButton

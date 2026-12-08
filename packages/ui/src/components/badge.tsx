@@ -2,7 +2,10 @@ import { withRef } from "@geckolabs/elements/lib/with-ref";
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import X from "@hugeicons/core-free-icons/XIcon";
-import { HugeiconsIcon } from "@geckolabs/elements/lib/icon";
+import {
+  HugeiconsIcon,
+  type IconSvgElement,
+} from "@geckolabs/elements/lib/icon";
 
 import { Avatar } from "@geckolabs/elements/components/avatar";
 import { Counter } from "@geckolabs/elements/components/counter";
@@ -137,6 +140,7 @@ const avatarSizeMap = {
 } as const;
 
 type BadgeSize = keyof typeof iconSizeMap;
+type BadgeIcon = IconSvgElement | React.ReactNode;
 
 type BadgeDismissible =
   | true
@@ -149,7 +153,7 @@ type BadgeDismissible =
 type BadgeBaseProps = Omit<React.ComponentProps<"span">, "children"> &
   VariantProps<typeof badgeVariants> & {
     children: React.ReactNode;
-    leftIcon?: React.ReactNode;
+    leftIcon?: BadgeIcon;
     notificationCount?: number;
   };
 
@@ -157,7 +161,7 @@ type BadgeProps = BadgeBaseProps &
   (
     | {
         dismissible?: false;
-        rightIcon?: React.ReactNode;
+        rightIcon?: BadgeIcon;
       }
     | {
         dismissible: BadgeDismissible;
@@ -165,8 +169,30 @@ type BadgeProps = BadgeBaseProps &
       }
   );
 
-function renderIcon(icon: React.ReactNode, size: BadgeSize) {
+function isIconDefinition(icon: BadgeIcon): icon is IconSvgElement {
+  if (!Array.isArray(icon)) return false;
+  if (icon.length === 0) return false;
+
+  return icon.every((node) => {
+    if (!Array.isArray(node)) return false;
+    if (node.length !== 2) return false;
+    if (typeof node[0] !== "string") return false;
+    if (node[1] === null) return false;
+    return typeof node[1] === "object";
+  });
+}
+
+function renderIcon(icon: BadgeIcon, size: BadgeSize) {
   if (!icon) return null;
+  if (isIconDefinition(icon)) {
+    return (
+      <HugeiconsIcon
+        icon={icon}
+        aria-hidden="true"
+        className={iconSizeMap[size]}
+      />
+    );
+  }
   if (!React.isValidElement(icon)) return icon;
 
   const element = icon as React.ReactElement<{

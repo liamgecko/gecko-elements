@@ -1,5 +1,7 @@
 "use client";
 
+export { DataTableRowActionsTrigger } from "./data-table-row-actions";
+
 export {
   DataTable,
   DataTableProvider,

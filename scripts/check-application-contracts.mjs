@@ -15,7 +15,9 @@ const forbidden = [
   "react-colorful",
   "react-day-picker",
   "input-otp",
-  "frimousse",
+  "emoji-mart",
+  "@emoji-mart/data",
+  "@emoji-mart/react",
   "react-phone-number-input",
   "recharts",
 ];

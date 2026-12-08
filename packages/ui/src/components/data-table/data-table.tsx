@@ -49,7 +49,11 @@ import {
   EmptyTitle,
 } from "@geckolabs/elements/components/empty";
 
-import { prepareLayoutColumns, useDataTableLayout } from "./data-table-layout";
+import {
+  prepareLayoutColumns,
+  useDataTableLayout,
+  usesAutoHeaderWidth,
+} from "./data-table-layout";
 import type { DataTableColumnMeta } from "./data-table-column-meta";
 
 function dataTableColumnMeta(meta: unknown): DataTableColumnMeta | undefined {
@@ -74,6 +78,7 @@ import type { DataTableSearchProps } from "./data-table-search";
 import { DataTableColumnToggle } from "./data-table-column-toggle";
 import { DataTableFilters } from "./data-table-filters";
 import { DataTablePagination } from "./data-table-pagination";
+import { DataTableFrame } from "./data-table-frame";
 import { DataTableSearch } from "./data-table-search";
 import { DataTableSelectActions } from "./data-table-select-actions";
 import {
@@ -492,6 +497,9 @@ export type DataTableContentProps = {
   "aria-label"?: string;
 };
 
+const pinnedActionCellClass =
+  "sticky z-1 bg-background in-[:is(tr[data-state=selected],tr:has([data-slot=data-table-cell-link]):hover,tr:has([data-slot=data-table-cell-link]:focus-visible))]:bg-[color-mix(in_srgb,var(--color-muted)_50%,var(--color-background))]";
+
 function DataTableContent<TData>({
   className,
   paginated = true,
@@ -535,7 +543,16 @@ function DataTableContent<TData>({
   }, []);
 
   const linkId = React.useId();
-  const layout = useDataTableLayout(table);
+  const layout = useDataTableLayout(table, headerRef);
+  const pinnedActionStyles = new Map<string, React.CSSProperties>();
+  let pinnedActionWidth = 0;
+  if (layout.overflow) {
+    for (const column of [...layout.columns].reverse()) {
+      if (column.id !== "actions" && column.id !== "legacy-actions") break;
+      pinnedActionStyles.set(column.id, { insetInlineEnd: pinnedActionWidth });
+      pinnedActionWidth += layout.widths.get(column.id) ?? 0;
+    }
+  }
   const visibleLeafCount = layout.columns.length;
   const state = table.getState();
   const searchTerm = String(state.globalFilter ?? "").trim();
@@ -569,8 +586,11 @@ function DataTableContent<TData>({
           tabIndex: layout.overflow ? 0 : undefined,
           role: layout.overflow ? "region" : undefined,
           "aria-label": layout.overflow ? ariaLabel : undefined,
+          style: pinnedActionWidth
+            ? { scrollPaddingInlineEnd: pinnedActionWidth }
+            : undefined,
           className:
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            "rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         }}
       >
         <colgroup>
@@ -585,32 +605,48 @@ function DataTableContent<TData>({
         <TableHeader ref={headerRef}>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <TableHead
-                  key={header.id}
-                  colSpan={header.colSpan}
-                  data-column-id={header.column.id}
-                  aria-sort={
-                    header.column.getIsSorted() === "asc"
-                      ? "ascending"
-                      : header.column.getIsSorted() === "desc"
-                        ? "descending"
-                        : undefined
-                  }
-                  className={cn(
-                    "whitespace-nowrap",
-                    dataTableColumnMeta(header.column.columnDef.meta)
-                      ?.headerClassName,
-                  )}
-                >
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(
-                        header.column.columnDef.header,
-                        header.getContext(),
-                      )}
-                </TableHead>
-              ))}
+              {headerGroup.headers.map((header) => {
+                const content = header.isPlaceholder
+                  ? null
+                  : flexRender(
+                      header.column.columnDef.header,
+                      header.getContext(),
+                    );
+                return (
+                  <TableHead
+                    key={header.id}
+                    colSpan={header.colSpan}
+                    data-column-id={header.column.id}
+                    style={pinnedActionStyles.get(header.column.id)}
+                    aria-sort={
+                      header.column.getIsSorted() === "asc"
+                        ? "ascending"
+                        : header.column.getIsSorted() === "desc"
+                          ? "descending"
+                          : undefined
+                    }
+                    className={cn(
+                      "whitespace-nowrap",
+                      pinnedActionStyles.has(header.column.id) &&
+                        "sticky z-1 bg-muted",
+                      dataTableColumnMeta(header.column.columnDef.meta)
+                        ?.headerClassName,
+                    )}
+                  >
+                    {content != null &&
+                    usesAutoHeaderWidth(header.column.columnDef.meta) ? (
+                      <div
+                        data-slot="data-table-header-measure"
+                        className="inline-block w-max align-middle"
+                      >
+                        {content}
+                      </div>
+                    ) : (
+                      content
+                    )}
+                  </TableHead>
+                );
+              })}
             </TableRow>
           ))}
         </TableHeader>
@@ -624,13 +660,16 @@ function DataTableContent<TData>({
                     <TableCell
                       key={column.id}
                       data-column-id={column.id}
-                      className={
+                      style={pinnedActionStyles.get(column.id)}
+                      className={cn(
+                        pinnedActionStyles.has(column.id) &&
+                          pinnedActionCellClass,
                         dataTableColumnMeta(column.columnDef.meta)
-                          ?.cellClassName
-                      }
+                          ?.cellClassName,
+                      )}
                     >
                       {dataTableColumnMeta(column.columnDef.meta)?.skeleton ?? (
-                        <Skeleton className="h-[1lh] w-full motion-reduce:animate-none" />
+                        <Skeleton className="h-[1lh] w-full" />
                       )}
                     </TableCell>
                   ))}
@@ -694,8 +733,11 @@ function DataTableContent<TData>({
                   <TableCell
                     key={cell.id}
                     data-column-id={cell.column.id}
+                    style={pinnedActionStyles.get(cell.column.id)}
                     className={cn(
                       "whitespace-nowrap",
+                      pinnedActionStyles.has(cell.column.id) &&
+                        pinnedActionCellClass,
                       dataTableColumnMeta(cell.column.columnDef.meta)
                         ?.cellClassName,
                       linked && "relative isolate",
@@ -818,7 +860,7 @@ function DataTableContent<TData>({
         <div
           data-slot="data-table-updating"
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center rounded-b-md bg-background/70"
+          className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center rounded-b-[inherit] bg-background/70"
           style={{ top: headerHeight }}
         >
           <Spinner aria-hidden="true" className="motion-reduce:animate-none" />
@@ -917,25 +959,30 @@ export function DataTable<TData>({
               </DataTableToolbarSearchRow>
               <DataTableToolbarGroup>
                 {showSelectActionsButton ? <DataTableSelectActions /> : null}
+                {toolbarConfig?.actions}
                 {showColumnToggle ? (
                   <DataTableColumnToggle
                     {...(columnToggleProps as DataTableColumnToggleProps)}
                   />
                 ) : null}
-                {toolbarConfig?.actions}
               </DataTableToolbarGroup>
             </DataTableToolbar>
           ) : null}
-          <DataTableContent
-            className={contentClassName}
-            paginated={showPagination}
-            aria-label={ariaLabel}
-          />
-          {showPagination ? (
-            <DataTablePagination
-              {...(paginationProps as DataTablePaginationProps)}
+          <DataTableFrame
+            footer={
+              showPagination ? (
+                <DataTablePagination
+                  {...(paginationProps as DataTablePaginationProps)}
+                />
+              ) : null
+            }
+          >
+            <DataTableContent
+              className={contentClassName}
+              paginated={showPagination}
+              aria-label={ariaLabel}
             />
-          ) : null}
+          </DataTableFrame>
           {hasSelectActions && selectActionsDisplay === "floating" ? (
             <DataTableSelectionBar labels={selectActionsLabels} />
           ) : null}

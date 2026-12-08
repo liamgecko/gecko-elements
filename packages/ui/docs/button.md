@@ -104,6 +104,13 @@ import { Button } from "@geckolabs/elements/components/button";
 | `retry`    | `outline`       | Retry a failed action               |
 | `next`     | `default`       | Move to the next step               |
 | `previous` | `outline`       | Move to the previous step           |
+| `check`    | `default`       | Check or confirm an action          |
+| `login`    | `default`       | Log in                              |
+| `upload`   | `outline`       | Upload a file                       |
+| `view`     | `outline`       | View an item                        |
+
+The `check`, `login`, `upload` and `view` presets use Hugeicons `CheckIcon`,
+`Login01Icon`, `Upload01Icon` and `ViewIcon`, respectively.
 
 These are the complete supported `ButtonPreset` keys. Presets are optional; not every button needs one. Labels, translations,
 permissions and handlers remain application-owned. Do not derive a preset from

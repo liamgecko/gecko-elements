@@ -85,6 +85,9 @@ export type ReplyBoxTrayCustomAction = {
   label: string;
   icon: GeckoIcon;
   onClick?: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  pressed?: boolean;
   /** Replaces the default icon button when shown inline in the tray. */
   render?: React.ReactNode;
   /** Replaces the default menu item when the action moves into the overflow menu. */

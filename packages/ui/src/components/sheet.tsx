@@ -83,6 +83,7 @@ const sheetVariants = cva(
 type SheetContentProps = SheetPrimitive.Popup.Props &
   VariantProps<typeof sheetVariants> & {
     showCloseButton?: boolean;
+    closeButtonText?: string;
     hideOverlay?: boolean;
   };
 
@@ -92,6 +93,7 @@ const SheetContent = /* @__PURE__ */ withRef(function SheetContent({
   side = "right",
   size = "md",
   showCloseButton = true,
+  closeButtonText = "Close",
   hideOverlay = false,
   ...props
 }: SheetContentProps) {
@@ -118,7 +120,7 @@ const SheetContent = /* @__PURE__ */ withRef(function SheetContent({
             }
           >
             <HugeiconsIcon icon={XIcon} aria-hidden="true" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{closeButtonText}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

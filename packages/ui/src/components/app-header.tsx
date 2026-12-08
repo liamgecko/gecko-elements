@@ -23,6 +23,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSwitchItem,
   DropdownMenuTrigger,
 } from "@geckolabs/elements/components/dropdown-menu";
 import { Separator } from "@geckolabs/elements/components/separator";
@@ -142,6 +143,7 @@ type AppHeaderAccountSwitcherProps = {
   selectedAccountId?: string;
   searchable?: boolean;
   searchPlaceholder?: string;
+  accountsLabel?: string;
   emptyLabel?: React.ReactNode;
   align?: React.ComponentProps<typeof DropdownMenuContent>["align"];
   className?: string;
@@ -154,6 +156,7 @@ function AppHeaderAccountSwitcher({
   selectedAccountId,
   searchable = true,
   searchPlaceholder = "Search accounts...",
+  accountsLabel = "Accounts",
   emptyLabel = "No accounts found.",
   align = "end",
   className,
@@ -220,7 +223,7 @@ function AppHeaderAccountSwitcher({
           </>
         )}
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Accounts</DropdownMenuLabel>
+          <DropdownMenuLabel>{accountsLabel}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={selectedAccountId ?? ""}
             onValueChange={(value) => {
@@ -269,6 +272,13 @@ type AppHeaderStatusControlProps = {
   offlineLabel?: string;
   tooltipLabel?: string;
   "aria-label"?: string;
+  /** Opens a status-and-actions menu instead of toggling from the header. */
+  menu?: {
+    statusLabel: React.ReactNode;
+    showStatus?: boolean;
+    items: readonly AppHeaderUserMenuItem[];
+    align?: React.ComponentProps<typeof DropdownMenuContent>["align"];
+  };
 };
 
 function resolveStatusControl(
@@ -290,6 +300,7 @@ function AppHeaderStatusToggle({
   tooltipLabel,
   delay,
   "aria-label": ariaLabel,
+  menu,
 }: AppHeaderStatusControlProps & {
   icon: typeof Headset;
   tooltipLabel: string;
@@ -304,6 +315,39 @@ function AppHeaderStatusToggle({
     if (!isControlled) setUncontrolledPressed(next);
     onPressedChange?.(next);
   };
+
+  if (menu) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost-dark"
+              size="icon-sm"
+              aria-label={ariaLabel ?? tooltipLabel}
+            >
+              <HugeiconsIcon icon={Icon} />
+            </Button>
+          }
+        />
+        <DropdownMenuContent align={menu.align ?? "start"} className="min-w-56">
+          {menu.showStatus !== false && (
+            <>
+              <DropdownMenuSwitchItem
+                checked={isPressed}
+                disabled={disabled}
+                onCheckedChange={(next) => handlePressedChange(Boolean(next))}
+              >
+                {menu.statusLabel}
+              </DropdownMenuSwitchItem>
+              {menu.items.length > 0 && <DropdownMenuSeparator />}
+            </>
+          )}
+          <AppHeaderMenuItems items={menu.items} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   return (
     <Tooltip>
@@ -406,18 +450,60 @@ type AppHeaderUserMenuItem = {
   href?: string;
   target?: React.HTMLAttributeAnchorTarget;
   unread?: boolean;
+  unreadLabel?: string;
   variant?: "default" | "destructive";
   disabled?: boolean;
   /** Renders a separator above this item. */
   separatorBefore?: boolean;
 };
 
+function AppHeaderMenuItems({
+  items,
+  unreadLabel,
+}: {
+  items: readonly AppHeaderUserMenuItem[];
+  unreadLabel?: string;
+}) {
+  return (
+    <>
+      {items.map((item) => (
+        <React.Fragment key={item.id}>
+          {item.separatorBefore ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuItem
+            variant={item.variant}
+            unread={item.unread}
+            unreadLabel={item.unreadLabel ?? unreadLabel}
+            disabled={item.disabled}
+            onClick={item.onSelect}
+            render={
+              item.href && !item.disabled ? (
+                <a
+                  href={item.href}
+                  target={item.target}
+                  rel={
+                    item.target === "_blank" ? "noopener noreferrer" : undefined
+                  }
+                />
+              ) : undefined
+            }
+          >
+            {item.label}
+          </DropdownMenuItem>
+        </React.Fragment>
+      ))}
+    </>
+  );
+}
+
 type AppHeaderUserMenuProps = {
   name: React.ReactNode;
   unread?: boolean;
+  unreadLabel?: string;
+  unreadAriaLabel?: string;
   avatar?: {
     name?: string;
     src?: string;
+    fallbackColor?: string;
   };
   items: readonly AppHeaderUserMenuItem[];
   align?: React.ComponentProps<typeof DropdownMenuContent>["align"];
@@ -430,6 +516,8 @@ type AppHeaderUserMenuProps = {
 function AppHeaderUserMenu({
   name,
   unread = false,
+  unreadLabel,
+  unreadAriaLabel,
   avatar,
   items,
   align = "end",
@@ -445,13 +533,19 @@ function AppHeaderUserMenu({
           <Button
             variant="ghost-dark"
             className={cn("gap-2.5", className)}
-            aria-label={unread ? `${ariaLabel}, new updates` : ariaLabel}
+            aria-label={
+              unread
+                ? (unreadAriaLabel ?? `${ariaLabel}, new updates`)
+                : ariaLabel
+            }
             dropdown
           >
             <Avatar
               name={avatar?.name ?? (typeof name === "string" ? name : "User")}
+              fallbackColor={avatar?.fallbackColor}
               size="sm"
               notification={unread}
+              notificationLabel={unreadLabel}
             >
               {avatar?.src ? <AvatarImage src={avatar.src} /> : null}
             </Avatar>
@@ -460,32 +554,7 @@ function AppHeaderUserMenu({
         }
       />
       <DropdownMenuContent align={align} className="min-w-56">
-        {items.map((item) => (
-          <React.Fragment key={item.id}>
-            {item.separatorBefore ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuItem
-              variant={item.variant}
-              unread={item.unread}
-              disabled={item.disabled}
-              onClick={item.onSelect}
-              render={
-                item.href && !item.disabled ? (
-                  <a
-                    href={item.href}
-                    target={item.target}
-                    rel={
-                      item.target === "_blank"
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                  />
-                ) : undefined
-              }
-            >
-              {item.label}
-            </DropdownMenuItem>
-          </React.Fragment>
-        ))}
+        <AppHeaderMenuItems items={items} unreadLabel={unreadLabel} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

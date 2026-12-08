@@ -69,7 +69,7 @@ const MarkerContent = /* @__PURE__ */ withRef(function MarkerContent({
   shimmer,
   ...props
 }: React.ComponentProps<"span"> & {
-  /** Apply the animated streaming-text shimmer effect. */
+  /** Apply the animated shimmer effect to streaming or active typing text. */
   shimmer?: boolean;
 }) {
   return (

@@ -14,6 +14,12 @@ import { Code } from "@/components/layout/docs-code";
 
 export function SearchPage() {
   const [value, setValue] = useState("");
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const actions = ["Conversation", "Contact", "Agent"].map((scope) => ({
+    id: scope,
+    label: `${scope} contains: "${query}"`,
+  }));
 
   const importSnippet = `import { Search } from "@geckolabs/elements/components/search"`;
 
@@ -24,6 +30,19 @@ export function SearchPage() {
   showClear
   value={value}
   onValueChange={setValue}
+/>`;
+
+  const withResultsSnippet = `<Search
+  aria-label="Search conversations, contacts or agents"
+  placeholder="Search…"
+  value={query}
+  onValueChange={(next) => {
+    setQuery(next);
+    setOpen(Boolean(next.trim()));
+  }}
+  open={open && Boolean(query.trim())}
+  onOpenChange={setOpen}
+  items={actions}
 />`;
 
   const sizesSnippet = `<Search size="sm|md|lg" placeholder="Search…" />`;
@@ -108,6 +127,36 @@ export function SearchPage() {
               variant="block"
               language="tsx"
               code={withClearSnippet}
+              showCopyButton
+              copyLabel="Copy example"
+            />
+          </div>
+        </ComponentExample>
+      </MainSection>
+
+      <MainSection
+        id="with-results"
+        title="With results"
+        description="Type a query, then click an action or highlight it with the arrow keys and press Enter. Escape closes the panel and keeps the query."
+      >
+        <ComponentExample>
+          <div className="space-y-6">
+            <Search
+              aria-label="Search conversations, contacts or agents"
+              placeholder="Search…"
+              value={query}
+              onValueChange={(next) => {
+                setQuery(next);
+                setOpen(Boolean(next.trim()));
+              }}
+              open={open && Boolean(query.trim())}
+              onOpenChange={setOpen}
+              items={actions}
+            />
+            <Code
+              variant="block"
+              language="tsx"
+              code={withResultsSnippet}
               showCopyButton
               copyLabel="Copy example"
             />
@@ -232,6 +281,39 @@ export function SearchPage() {
               name: "onValueChange",
               type: "(value: string) => void",
               description: "Reports each query change, including clearing.",
+            },
+            {
+              name: "clearLabel",
+              type: "string",
+              defaultValue: '"Clear search"',
+              description: "Names the clear button and its tooltip.",
+            },
+            {
+              name: "onClear",
+              type: "() => void",
+              description: "Runs after activating the clear button.",
+            },
+            {
+              name: "items",
+              type: "readonly SearchResult[]",
+              description:
+                "Enables the results panel. Use an empty array while async results load.",
+            },
+            {
+              name: "onResultSelect",
+              type: "(result: SearchResult) => void",
+              description: "Runs when an enabled result is activated.",
+            },
+            {
+              name: "open / defaultOpen",
+              type: "boolean",
+              description:
+                "Controls visibility or sets its initial uncontrolled value.",
+            },
+            {
+              name: "onOpenChange",
+              type: "(open: boolean) => void",
+              description: "Reports changes to the results panel visibility.",
             },
             {
               name: "aria-label",

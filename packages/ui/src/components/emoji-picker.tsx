@@ -2,7 +2,10 @@
 import { withRef } from "@geckolabs/elements/lib/with-ref";
 
 import * as React from "react";
-import { EmojiPicker as FrimousseEmojiPicker } from "frimousse";
+import { Picker as EmojiMartPicker } from "emoji-mart";
+import emojiData from "@emoji-mart/data";
+import { emojiPickerLocales } from "./emoji-picker-locales";
+import { getEmojiPickerCategoryIcons } from "./emoji-picker-icons";
 import SmilePlus from "@hugeicons/core-free-icons/SmilePlusIcon";
 import { HugeiconsIcon } from "@geckolabs/elements/lib/icon";
 
@@ -17,7 +20,52 @@ import { useControllableState } from "@geckolabs/elements/hooks/use-controllable
 
 import "./emoji-picker.css";
 
-const EMOJI_COLUMNS = 9;
+/** Picker options stay behind Elements; consumers do not import the engine. */
+export type EmojiPickerOptions = {
+  data?: unknown;
+  categoryIcons?: Record<string, { svg?: string; src?: string }>;
+  locale?: string;
+  i18n?: Record<string, unknown>;
+  autoFocus?: boolean;
+  previewPosition?: "top" | "bottom" | "none";
+  navPosition?: "top" | "bottom" | "none";
+  skinTonePosition?: "preview" | "search" | "none";
+  searchPosition?: "sticky" | "static" | "none";
+  theme?: "auto" | "light" | "dark";
+  perLine?: number;
+  emojiButtonSize?: number;
+  emojiSize?: number;
+  [option: string]: unknown;
+};
+
+export type EmojiPickerSelection = {
+  native?: string;
+  id?: string;
+  shortcodes?: string;
+  [property: string]: unknown;
+};
+
+// Emoji Mart renders in a shadow root. Keep its layout/controls, but inherit
+// Elements tokens instead of its independent OS-based colour palette.
+const EMOJI_MART_TOKEN_STYLES = `
+  :host #root {
+    --color-a: var(--popover-foreground);
+    --color-b: var(--muted-foreground);
+    --color-c: var(--muted-foreground);
+    color: var(--popover-foreground);
+    background-color: var(--popover);
+  }
+  #root input, #root button { color: inherit; }
+  #root .sticky, #root .menu { background-color: var(--popover); }
+  #root .search input { background-color: var(--muted); border-radius: var(--radius-sm); }
+  #root .search input:focus { background-color: var(--background); box-shadow: inset 0 0 0 2px var(--ring); }
+  #root .search .icon { color: var(--muted-foreground); }
+  #root #nav .bar { background-color: var(--primary); }
+  #root #nav button[aria-selected] { color: var(--primary); }
+  #root .menu input:checked + .option { box-shadow: 0 0 0 2px var(--ring); }
+  #root .option:hover { color: var(--accent-foreground); background-color: var(--accent); }
+  #root .scroll::-webkit-scrollbar-thumb { border-color: var(--popover); }
+`;
 
 /** Default quick-reaction emojis used by the tray. */
 export const DEFAULT_TRAY_EMOJIS = [
@@ -35,12 +83,16 @@ type EmojiPickerContextValue = {
   defaultView: EmojiPickerView;
   trayEmojis: readonly string[];
   showPickerFromTray: boolean;
-  onEmojiSelect?: (emoji: string) => void;
+  onEmojiSelect?: (emoji: string, selection: EmojiPickerSelection) => void;
+  pickerProps?: EmojiPickerOptions;
+  close: () => void;
 };
 
 const EmojiPickerContext = React.createContext<EmojiPickerContextValue | null>(
   null,
 );
+
+const EmojiPickerEscapeContext = React.createContext<(() => void) | null>(null);
 
 function useEmojiPicker(component: string) {
   const context = React.useContext(EmojiPickerContext);
@@ -72,7 +124,8 @@ type EmojiPickerProps = {
    * @default true
    */
   showPickerFromTray?: boolean;
-  onEmojiSelect?: (emoji: string) => void;
+  onEmojiSelect?: (emoji: string, selection: EmojiPickerSelection) => void;
+  pickerProps?: EmojiPickerOptions;
   children: React.ReactNode;
 };
 
@@ -81,6 +134,7 @@ function EmojiPicker({
   trayEmojis = DEFAULT_TRAY_EMOJIS,
   showPickerFromTray = true,
   onEmojiSelect,
+  pickerProps,
   open: openProp,
   onOpenChange,
   defaultOpen,
@@ -93,8 +147,8 @@ function EmojiPicker({
   });
 
   const handleEmojiSelect = React.useCallback(
-    (emoji: string) => {
-      onEmojiSelect?.(emoji);
+    (emoji: string, selection: EmojiPickerSelection) => {
+      onEmojiSelect?.(emoji, selection);
       setOpen(false);
     },
     [onEmojiSelect, setOpen],
@@ -105,9 +159,18 @@ function EmojiPicker({
       defaultView,
       trayEmojis,
       showPickerFromTray,
+      pickerProps,
       onEmojiSelect: handleEmojiSelect,
+      close: () => setOpen(false),
     }),
-    [defaultView, trayEmojis, showPickerFromTray, handleEmojiSelect],
+    [
+      defaultView,
+      trayEmojis,
+      showPickerFromTray,
+      pickerProps,
+      handleEmojiSelect,
+      setOpen,
+    ],
   );
 
   return (
@@ -136,7 +199,7 @@ const EmojiPickerContent = /* @__PURE__ */ withRef(function EmojiPickerContent({
   children,
   ...props
 }: React.ComponentProps<typeof PopoverContent>) {
-  const { defaultView } = useEmojiPicker("EmojiPickerContent");
+  const { defaultView, close } = useEmojiPicker("EmojiPickerContent");
   const resolvedSide = side ?? (defaultView === "tray" ? "top" : "bottom");
   const resolvedAlign = align ?? (defaultView === "tray" ? "start" : "center");
 
@@ -149,13 +212,19 @@ const EmojiPickerContent = /* @__PURE__ */ withRef(function EmojiPickerContent({
       sideOffset={sideOffset}
       className={cn(
         "w-auto gap-0 overflow-hidden p-0",
-        defaultView === "tray" && !children && "rounded-full",
+        defaultView === "tray" &&
+          (!children ||
+            (React.isValidElement(children) &&
+              children.type === EmojiPickerTray)) &&
+          "rounded-full",
         className,
       )}
       {...props}
     >
-      {children ??
-        (defaultView === "tray" ? <EmojiPickerTray /> : <EmojiPickerPanel />)}
+      <EmojiPickerEscapeContext.Provider value={close}>
+        {children ??
+          (defaultView === "tray" ? <EmojiPickerTray /> : <EmojiPickerPanel />)}
+      </EmojiPickerEscapeContext.Provider>
     </PopoverContent>
   );
 });
@@ -243,7 +312,7 @@ const EmojiPickerTray = /* @__PURE__ */ withRef(function EmojiPickerTray({
           aria-label={`React with ${emoji}`}
           tabIndex={activeIndex === index ? 0 : -1}
           onFocus={() => setActiveIndex(index)}
-          onClick={() => onEmojiSelect?.(emoji)}
+          onClick={() => onEmojiSelect?.(emoji, { native: emoji })}
         >
           <span aria-hidden>{emoji}</span>
         </Button>
@@ -280,7 +349,11 @@ const EmojiPickerTray = /* @__PURE__ */ withRef(function EmojiPickerTray({
             sideOffset={10}
             className="w-auto gap-0 overflow-hidden p-0"
           >
-            <EmojiPickerPanel />
+            <EmojiPickerEscapeContext.Provider
+              value={() => setPickerOpen(false)}
+            >
+              <EmojiPickerPanel />
+            </EmojiPickerEscapeContext.Provider>
           </PopoverContent>
         </Popover>
       ) : null}
@@ -288,142 +361,89 @@ const EmojiPickerTray = /* @__PURE__ */ withRef(function EmojiPickerTray({
   );
 });
 
-type EmojiPickerPanelProps = React.ComponentProps<"div">;
-
-function hasVisibleEmojis(children: React.ReactNode) {
-  return React.Children.toArray(children).some(
-    (child) =>
-      React.isValidElement<{ emoji?: { emoji?: string } }>(child) &&
-      Boolean(child.props.emoji?.emoji),
-  );
-}
-
-function getRowStyle(style?: React.CSSProperties): React.CSSProperties {
-  return {
-    ...style,
-    display: "grid",
-    gridTemplateColumns: `repeat(${EMOJI_COLUMNS}, minmax(0, 1fr))`,
-    alignItems: "center",
-    gap: 0,
-  };
-}
+export type EmojiPickerPanelProps = React.ComponentProps<"div"> & {
+  pickerProps?: EmojiPickerOptions;
+};
 
 const EmojiPickerPanel = /* @__PURE__ */ withRef(function EmojiPickerPanel({
   className,
+  pickerProps,
+  onKeyDownCapture,
   ...props
 }: EmojiPickerPanelProps) {
-  const { onEmojiSelect } = useEmojiPicker("EmojiPickerPanel");
+  const { onEmojiSelect, pickerProps: rootPickerProps } =
+    useEmojiPicker("EmojiPickerPanel");
+  const dismissOnEscape = React.useContext(EmojiPickerEscapeContext);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const instanceRef = React.useRef<EmojiMartPicker | null>(null);
+  const resolvedPickerProps = { ...rootPickerProps, ...pickerProps };
+  const options = {
+    perLine: 9,
+    emojiButtonSize: 36,
+    emojiSize: 24,
+    emojiButtonRadius: "var(--radius-sm)",
+    ...resolvedPickerProps,
+    data: resolvedPickerProps.data ?? emojiData,
+    i18n:
+      resolvedPickerProps.i18n ??
+      emojiPickerLocales[resolvedPickerProps.locale ?? "en"] ??
+      emojiPickerLocales.en,
+    // Elements owns selection/closing; callers configure the picker, not its lifecycle.
+    onEmojiSelect: (selection: EmojiPickerSelection) =>
+      onEmojiSelect?.(
+        selection.native ?? selection.shortcodes ?? "",
+        selection,
+      ),
+  };
+  const optionsRef = React.useRef(options);
+  optionsRef.current = options;
+
+  React.useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const picker = new EmojiMartPicker({
+      ...optionsRef.current,
+      categoryIcons: {
+        ...getEmojiPickerCategoryIcons(),
+        ...optionsRef.current.categoryIcons,
+      },
+    });
+    picker.injectStyles(EMOJI_MART_TOKEN_STYLES);
+    instanceRef.current = picker;
+    container.appendChild(picker as unknown as Node);
+    return () => {
+      (picker as unknown as HTMLElement).remove();
+      instanceRef.current = null;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    instanceRef.current?.update(options);
+  });
 
   return (
-    <div data-slot="emoji-picker-panel" {...props}>
-      <FrimousseEmojiPicker.Root
-        className={cn(
-          "emoji-picker-panel flex h-[min(300px,calc(100vh-2rem))] w-[calc(100vw-2rem)] max-w-[352px] flex-col bg-popover",
-          className,
-        )}
-        columns={EMOJI_COLUMNS}
-        sticky={false}
-        onEmojiSelect={({ emoji }) => onEmojiSelect?.(emoji)}
-      >
-        <div className="border-border border-b px-3 py-2">
-          <FrimousseEmojiPicker.Search
-            aria-label="Search emoji"
-            placeholder="Search emoji…"
-            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-sm border px-2.5 py-1.5 text-sm outline-none focus-visible:ring-3"
-          />
-        </div>
-
-        <FrimousseEmojiPicker.Viewport className="min-h-0 flex-1 overflow-y-auto outline-none">
-          <FrimousseEmojiPicker.Loading className="text-muted-foreground flex items-center justify-center p-6 text-sm">
-            Loading…
-          </FrimousseEmojiPicker.Loading>
-          <FrimousseEmojiPicker.Empty className="text-muted-foreground flex items-center justify-center p-6 text-sm">
-            No emoji found.
-          </FrimousseEmojiPicker.Empty>
-          <FrimousseEmojiPicker.List
-            className="select-none"
-            components={{
-              CategoryHeader: ({
-                category,
-                className: categoryClassName,
-                style,
-                ...categoryProps
-              }) => (
-                <div
-                  {...categoryProps}
-                  className={cn(
-                    "bg-popover text-foreground flex items-center px-3 pt-3 pb-1.5 text-2xs font-semibold capitalize",
-                    categoryClassName,
-                  )}
-                  style={style}
-                >
-                  {category.label}
-                </div>
-              ),
-              Row: ({
-                children,
-                className: rowClassName,
-                style,
-                ...rowProps
-              }) => {
-                if (!hasVisibleEmojis(children)) {
-                  return null;
-                }
-
-                return (
-                  <div
-                    {...rowProps}
-                    className={cn("px-1", rowClassName)}
-                    style={getRowStyle(style)}
-                  >
-                    {children}
-                  </div>
-                );
-              },
-              Emoji: ({ emoji, className: emojiClassName, ...emojiProps }) => (
-                <button
-                  type="button"
-                  className={cn(
-                    "hover:bg-muted data-[active=true]:bg-muted mx-auto flex size-7 items-center justify-center rounded-sm text-lg leading-none",
-                    emojiClassName,
-                  )}
-                  data-active={emoji.isActive || undefined}
-                  {...emojiProps}
-                >
-                  {emoji.emoji}
-                </button>
-              ),
-            }}
-          />
-        </FrimousseEmojiPicker.Viewport>
-
-        <div className="border-border flex min-h-11 items-center justify-between gap-3 border-t px-3 py-2">
-          <FrimousseEmojiPicker.ActiveEmoji>
-            {({ emoji }) =>
-              emoji ? (
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="text-2xl leading-none">{emoji.emoji}</span>
-                  <span className="text-muted-foreground truncate text-2xs capitalize">
-                    {emoji.label}
-                  </span>
-                </div>
-              ) : (
-                <span className="text-muted-foreground text-2xs">
-                  Select an emoji
-                </span>
-              )
-            }
-          </FrimousseEmojiPicker.ActiveEmoji>
-
-          <div className="hover:bg-muted flex shrink-0 items-center gap-1.5 rounded-sm px-2 py-1">
-            <FrimousseEmojiPicker.SkinToneSelector
-              className="text-muted-foreground flex items-center justify-center p-0 text-lg hover:bg-transparent"
-              aria-label="Skin tone"
-            />
-            <span className="text-muted-foreground text-2xs">Skin tone</span>
-          </div>
-        </div>
-      </FrimousseEmojiPicker.Root>
+    <div
+      data-slot="emoji-picker-panel"
+      className={cn(
+        "emoji-picker-panel bg-popover text-popover-foreground",
+        className,
+      )}
+      {...props}
+      onKeyDownCapture={(event) => {
+        onKeyDownCapture?.(event);
+        // Emoji Mart consumes Escape in its shadow root; let the owning overlay close first.
+        if (
+          event.key === "Escape" &&
+          !event.defaultPrevented &&
+          dismissOnEscape
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          dismissOnEscape();
+        }
+      }}
+    >
+      <div ref={containerRef} />
     </div>
   );
 });

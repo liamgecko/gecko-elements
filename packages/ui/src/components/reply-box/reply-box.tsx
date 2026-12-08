@@ -14,6 +14,7 @@ import type {
   ReplyBoxTrayItem,
 } from "./reply-box-actions";
 import { ReplyBoxContext } from "./reply-box-context";
+import { defaultReplyBoxLabels, type ReplyBoxLabels } from "./reply-box-labels";
 import { ReplyBoxFooter } from "./reply-box-footer";
 
 export type ReplyBoxVariant = "chat" | "textarea" | "basic";
@@ -22,6 +23,7 @@ export type ReplyBoxProps = React.ComponentProps<"div"> & {
   variant?: ReplyBoxVariant;
   channel?: ReplyBoxChannel;
   items?: ReplyBoxTrayItem[];
+  expandedHeight?: React.CSSProperties["height"];
   defaultExpanded?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
@@ -29,6 +31,9 @@ export type ReplyBoxProps = React.ComponentProps<"div"> & {
   noteMode?: boolean;
   onNoteModeChange?: (noteMode: boolean) => void;
   onSend?: () => void;
+  sendDisabled?: boolean;
+  sending?: boolean;
+  labels?: Partial<ReplyBoxLabels>;
   sendIcon?: GeckoIcon;
   stopEnabled?: boolean;
   onStop?: () => void;
@@ -39,6 +44,7 @@ export const ReplyBox = /* @__PURE__ */ withRef(function ReplyBox({
   variant = "chat",
   channel,
   items,
+  expandedHeight,
   defaultExpanded = false,
   expanded: expandedProp,
   onExpandedChange,
@@ -46,12 +52,20 @@ export const ReplyBox = /* @__PURE__ */ withRef(function ReplyBox({
   noteMode: noteModeProp,
   onNoteModeChange,
   onSend,
+  sendDisabled = false,
+  sending = false,
+  labels: labelOverrides,
   sendIcon,
   stopEnabled,
   onStop,
   children,
+  style,
   ...props
 }: ReplyBoxProps) {
+  const labels = React.useMemo(
+    () => ({ ...defaultReplyBoxLabels, ...labelOverrides }),
+    [labelOverrides],
+  );
   const [expanded, setExpanded] = useControllableState<boolean>({
     value: expandedProp,
     defaultValue: defaultExpanded,
@@ -74,7 +88,7 @@ export const ReplyBox = /* @__PURE__ */ withRef(function ReplyBox({
 
   const [internalChannel, setInternalChannel] = React.useState<ReplyBoxChannel>(
     () => {
-      return channel ?? { type: "live-chat", label: "Select a channel" };
+      return channel ?? { type: "live-chat", label: labels.selectChannel };
     },
   );
 
@@ -127,6 +141,9 @@ export const ReplyBox = /* @__PURE__ */ withRef(function ReplyBox({
         noteMode,
         toggleNoteMode,
         onSend,
+        sendDisabled,
+        sending,
+        labels,
         sendIcon,
         stopEnabled,
         onStop,
@@ -138,6 +155,11 @@ export const ReplyBox = /* @__PURE__ */ withRef(function ReplyBox({
         data-expanded={expanded ? "true" : undefined}
         data-note={noteMode ? "true" : undefined}
         className={containerClassName}
+        style={
+          expanded && expandedHeight !== undefined
+            ? { ...style, height: expandedHeight }
+            : style
+        }
         {...props}
       >
         {useWrappedLayout ? (

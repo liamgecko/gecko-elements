@@ -135,6 +135,9 @@ An invalid border is not a complete error message.
 
 Use medium by default. Match another size only when the surrounding form controls establish it. Do not recreate sizes with application classes.
 
+Use the native `rows` prop to set a minimum number of visible lines while
+keeping content-based growth.
+
 ## Interface
 
 | Property       | Type                                      | Default | Meaning                                                                    |

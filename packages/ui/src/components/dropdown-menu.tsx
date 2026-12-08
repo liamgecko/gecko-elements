@@ -11,14 +11,28 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 
 import { cn } from "@geckolabs/elements/lib/utils";
 import { menuSelectionItemClassName } from "@geckolabs/elements/lib/menu-item-styles";
+import { Button } from "@geckolabs/elements/components/button";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@geckolabs/elements/components/tooltip";
+import type { IconSvgElement } from "@geckolabs/elements/lib/icon";
 import CheckIcon from "@hugeicons/core-free-icons/CheckIcon";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import SearchIcon from "@hugeicons/core-free-icons/Search01Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
 import { HugeiconsIcon } from "@geckolabs/elements/lib/icon";
 
+type DropdownMenuSearchProps = {
+  searchValue?: string;
+  onSearchChange?: (query: string) => void;
+  filterSearchResults?: boolean;
+};
+
 type DropdownMenuSearchContextValue = {
   query: string;
+  inputValue: string;
   setQuery: (value: string) => void;
 };
 
@@ -42,20 +56,53 @@ function useDropdownMenuConfig() {
   return React.useContext(DropdownMenuConfigContext);
 }
 
+function useMenuSearch({
+  searchValue,
+  onSearchChange,
+  filterSearchResults = true,
+}: DropdownMenuSearchProps) {
+  const [internalQuery, setInternalQuery] = React.useState("");
+  const inputValue = searchValue ?? internalQuery;
+  const setQuery = React.useCallback(
+    (value: string) => {
+      if (searchValue === undefined) setInternalQuery(value);
+      onSearchChange?.(value);
+    },
+    [searchValue, onSearchChange],
+  );
+
+  const context = React.useMemo(
+    () => ({
+      query: filterSearchResults ? inputValue : "",
+      inputValue,
+      setQuery,
+    }),
+    [filterSearchResults, inputValue, setQuery],
+  );
+
+  return { context, reset: () => setInternalQuery("") };
+}
+
 function DropdownMenu({
   searchable = false,
   searchLabel,
   searchPlaceholder = "Search...",
   onOpenChange,
+  searchValue,
+  onSearchChange,
+  filterSearchResults,
   ...props
-}: MenuPrimitive.Root.Props & {
-  searchable?: boolean;
-  searchLabel?: string;
-  searchPlaceholder?: string;
-}) {
-  const [query, setQuery] = React.useState("");
-
-  const searchValue = React.useMemo(() => ({ query, setQuery }), [query]);
+}: MenuPrimitive.Root.Props &
+  DropdownMenuSearchProps & {
+    searchable?: boolean;
+    searchLabel?: string;
+    searchPlaceholder?: string;
+  }) {
+  const { context, reset } = useMenuSearch({
+    searchValue,
+    onSearchChange,
+    filterSearchResults,
+  });
 
   const configValue = React.useMemo(
     () => ({ searchable, searchLabel, searchPlaceholder }),
@@ -64,12 +111,13 @@ function DropdownMenu({
 
   return (
     <DropdownMenuConfigContext.Provider value={configValue}>
-      <DropdownMenuSearchContext.Provider value={searchValue}>
+      <DropdownMenuSearchContext.Provider value={context}>
         <MenuPrimitive.Root
           data-slot="dropdown-menu"
           onOpenChange={(open, eventDetails) => {
-            if (!open) setQuery("");
             onOpenChange?.(open, eventDetails);
+            if (!open && !eventDetails.isCanceled && searchValue === undefined)
+              reset();
           }}
           {...props}
         />
@@ -153,9 +201,21 @@ const DropdownMenuContent = /* @__PURE__ */ withRef(
 );
 
 const DropdownMenuGroup = /* @__PURE__ */ withRef(function DropdownMenuGroup({
+  className,
   ...props
 }: MenuPrimitive.Group.Props) {
-  return <MenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />;
+  const search = useDropdownMenuSearch();
+
+  return (
+    <MenuPrimitive.Group
+      data-slot="dropdown-menu-group"
+      className={cn(
+        search?.query.trim() && "not-has-data-[search-visible]:hidden",
+        className,
+      )}
+      {...props}
+    />
+  );
 });
 
 function getItemText(children: React.ReactNode): string {
@@ -197,20 +257,116 @@ const DropdownMenuLabel = /* @__PURE__ */ withRef(function DropdownMenuLabel({
   );
 });
 
+function DropdownMenuItemRow({
+  actions,
+  children,
+  selection = false,
+  hidden,
+}: {
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  selection?: boolean;
+  hidden: boolean;
+}) {
+  if (actions == null) return children;
+
+  return (
+    <div
+      data-slot="dropdown-menu-item-row"
+      className={cn(
+        "group/dropdown-menu-item-row relative flex items-center rounded-sm hover:bg-accent hover:text-accent-foreground focus-within:bg-accent focus-within:text-accent-foreground",
+        // A 24px indicator, 2px gap and 4px inset always participate in intrinsic sizing.
+        selection && "pe-7.5",
+      )}
+      style={hidden ? { display: "none" } : undefined}
+    >
+      {children}
+      <div
+        data-slot="dropdown-menu-item-actions"
+        className={cn(
+          "relative z-10 flex shrink-0 items-center gap-0.5 opacity-0 pointer-events-none group-hover/dropdown-menu-item-row:opacity-100 group-hover/dropdown-menu-item-row:pointer-events-auto group-focus-within/dropdown-menu-item-row:opacity-100 group-focus-within/dropdown-menu-item-row:pointer-events-auto",
+          // Reclaim the indicator visually on unchecked rows without changing menu width.
+          selection
+            ? "group-has-[[aria-checked=false]]/dropdown-menu-item-row:translate-x-6.5 rtl:group-has-[[aria-checked=false]]/dropdown-menu-item-row:-translate-x-6.5"
+            : "pe-1",
+        )}
+      >
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+const DropdownMenuItemAction = /* @__PURE__ */ withRef(
+  function DropdownMenuItemAction({
+    className,
+    label,
+    icon,
+    tooltip = label,
+    closeOnClick = false,
+    variant = "default",
+    ...props
+  }: Omit<
+    MenuPrimitive.Item.Props,
+    "children" | "render" | "nativeButton" | "label"
+  > & {
+    label: string;
+    icon: IconSvgElement;
+    tooltip?: React.ReactNode;
+    variant?: "default" | "destructive";
+  }) {
+    return (
+      <Tooltip disabled={!tooltip}>
+        <MenuPrimitive.Item
+          {...props}
+          data-slot="dropdown-menu-item-action"
+          data-variant={variant}
+          className={className}
+          nativeButton
+          label={label}
+          aria-label={label}
+          closeOnClick={closeOnClick}
+          render={
+            <TooltipTrigger
+              render={
+                <Button
+                  variant={
+                    variant === "destructive" ? "ghost-destructive" : "ghost"
+                  }
+                  size="icon-xs"
+                />
+              }
+            />
+          }
+        >
+          <HugeiconsIcon icon={icon} aria-hidden="true" />
+        </MenuPrimitive.Item>
+        {tooltip && <TooltipContent>{tooltip}</TooltipContent>}
+      </Tooltip>
+    );
+  },
+);
+
 const DropdownMenuItem = /* @__PURE__ */ withRef(function DropdownMenuItem({
   className,
   inset,
   variant = "default",
   unread = false,
+  unreadLabel = "New updates",
   children,
+  actions,
   searchValue,
+  searchable = true,
   style,
   ...props
 }: MenuPrimitive.Item.Props & {
   inset?: boolean;
   unread?: boolean;
+  unreadLabel?: string;
   variant?: "default" | "destructive";
+  actions?: React.ReactNode;
   searchValue?: string;
+  searchable?: boolean;
 }) {
   const search = useDropdownMenuSearch();
   const query = search?.query.toLowerCase().trim();
@@ -218,33 +374,37 @@ const DropdownMenuItem = /* @__PURE__ */ withRef(function DropdownMenuItem({
     () => String(searchValue ?? getItemText(children)).toLowerCase(),
     [searchValue, children],
   );
-  const isHidden = query ? !text.includes(query) : false;
+  const isHidden = searchable && query ? !text.includes(query) : false;
 
   return (
-    <MenuPrimitive.Item
-      data-slot="dropdown-menu-item"
-      data-search-visible={search && !isHidden ? "" : undefined}
-      data-inset={inset}
-      data-variant={variant}
-      className={cn(
-        "focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 dark:data-[variant=destructive]:focus:bg-destructive-muted data-[variant=destructive]:focus:text-destructive data-[variant=destructive]:*:[svg]:text-destructive not-data-[variant=destructive]:focus:**:text-accent-foreground gap-2 rounded-sm px-2 py-1.5 text-sm whitespace-nowrap data-inset:ps-8 [&_svg:not([class*='size-'])]:size-4 group/dropdown-menu-item relative flex items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-75 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
-        className,
-      )}
-      style={isHidden ? { ...style, display: "none" } : style}
-      {...props}
-    >
-      {children}
-      {unread && (
-        <>
-          <span
-            data-slot="dropdown-menu-unread-indicator"
-            aria-hidden="true"
-            className="ms-auto size-2 shrink-0 rounded-full bg-notification"
-          />
-          <span className="sr-only">New updates</span>
-        </>
-      )}
-    </MenuPrimitive.Item>
+    <DropdownMenuItemRow actions={actions} selection={false} hidden={isHidden}>
+      <MenuPrimitive.Item
+        data-slot="dropdown-menu-item"
+        data-search-visible={search && searchable && !isHidden ? "" : undefined}
+        data-inset={inset}
+        data-variant={variant}
+        className={cn(
+          "focus:bg-accent focus:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 dark:data-[variant=destructive]:focus:bg-destructive-muted data-[variant=destructive]:focus:text-destructive data-[variant=destructive]:*:[svg]:text-destructive not-data-[variant=destructive]:focus:**:text-accent-foreground gap-2 rounded-sm px-2 py-1.5 text-sm whitespace-nowrap data-inset:ps-8 [&_svg:not([class*='size-'])]:size-4 group/dropdown-menu-item relative flex items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-75 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
+          actions != null &&
+            "static min-w-0 flex-1 before:absolute before:inset-0 before:rounded-sm",
+          className,
+        )}
+        style={isHidden ? { ...style, display: "none" } : style}
+        {...props}
+      >
+        {children}
+        {unread && (
+          <>
+            <span
+              data-slot="dropdown-menu-unread-indicator"
+              aria-hidden="true"
+              className="ms-auto size-2 shrink-0 rounded-full bg-notification"
+            />
+            <span className="sr-only">{unreadLabel}</span>
+          </>
+        )}
+      </MenuPrimitive.Item>
+    </DropdownMenuItemRow>
   );
 });
 
@@ -292,22 +452,25 @@ const DropdownMenuSubContent = /* @__PURE__ */ withRef(
     searchable = false,
     searchLabel,
     searchPlaceholder = "Search...",
+    searchValue,
+    onSearchChange,
+    filterSearchResults,
     children,
     ...props
-  }: React.ComponentProps<typeof DropdownMenuContent> & {
-    searchable?: boolean;
-    searchLabel?: string;
-    searchPlaceholder?: string;
-  }) {
-    const [query, setQuery] = React.useState("");
-
-    const submenuSearchValue = React.useMemo(
-      () => ({ query, setQuery }),
-      [query],
-    );
+  }: React.ComponentProps<typeof DropdownMenuContent> &
+    DropdownMenuSearchProps & {
+      searchable?: boolean;
+      searchLabel?: string;
+      searchPlaceholder?: string;
+    }) {
+    const { context } = useMenuSearch({
+      searchValue,
+      onSearchChange,
+      filterSearchResults,
+    });
 
     const inner = searchable ? (
-      <DropdownMenuSearchContext.Provider value={submenuSearchValue}>
+      <DropdownMenuSearchContext.Provider value={context}>
         <DropdownMenuSearch
           aria-label={searchLabel ?? searchPlaceholder}
           placeholder={searchPlaceholder}
@@ -345,6 +508,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ withRef(
   function DropdownMenuCheckboxItem({
     className,
     children,
+    actions,
     checked,
     inset,
     searchValue,
@@ -352,6 +516,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ withRef(
     ...props
   }: MenuPrimitive.CheckboxItem.Props & {
     inset?: boolean;
+    actions?: React.ReactNode;
     searchValue?: string;
   }) {
     const search = useDropdownMenuSearch();
@@ -363,38 +528,54 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ withRef(
     const isHidden = query ? !text.includes(query) : false;
 
     return (
-      <MenuPrimitive.CheckboxItem
-        data-slot="dropdown-menu-checkbox-item"
-        data-search-visible={search && !isHidden ? "" : undefined}
-        data-inset={inset}
-        className={cn(
-          "group/dropdown-menu-checkbox-item",
-          menuSelectionItemClassName,
-          className,
-        )}
-        checked={checked}
-        style={isHidden ? { ...style, display: "none" } : style}
-        {...props}
-      >
-        <span
-          className="absolute end-2 flex items-center justify-center pointer-events-none"
-          data-slot="dropdown-menu-checkbox-item-indicator"
+      <DropdownMenuItemRow actions={actions} selection={true} hidden={isHidden}>
+        <MenuPrimitive.CheckboxItem
+          data-slot="dropdown-menu-checkbox-item"
+          data-search-visible={search && !isHidden ? "" : undefined}
+          data-inset={inset}
+          className={cn(
+            "group/dropdown-menu-checkbox-item",
+            menuSelectionItemClassName,
+            actions != null &&
+              "static min-w-0 flex-1 pe-2 before:absolute before:inset-0 before:rounded-sm",
+            className,
+          )}
+          checked={checked}
+          style={isHidden ? { ...style, display: "none" } : style}
+          {...props}
         >
-          <MenuPrimitive.CheckboxItemIndicator>
-            <HugeiconsIcon
-              icon={CheckIcon}
-              className="group-hover/dropdown-menu-checkbox-item:hidden group-focus-visible/dropdown-menu-checkbox-item:hidden"
-              aria-hidden="true"
-            />
-            <HugeiconsIcon
-              icon={XIcon}
-              className="hidden group-hover/dropdown-menu-checkbox-item:block group-focus-visible/dropdown-menu-checkbox-item:block"
-              aria-hidden="true"
-            />
-          </MenuPrimitive.CheckboxItemIndicator>
-        </span>
-        {children}
-      </MenuPrimitive.CheckboxItem>
+          <span
+            className={
+              actions != null
+                ? "absolute end-1 flex size-6 items-center justify-center pointer-events-none"
+                : "absolute end-2 flex items-center justify-center pointer-events-none"
+            }
+            data-slot="dropdown-menu-checkbox-item-indicator"
+          >
+            <MenuPrimitive.CheckboxItemIndicator>
+              <HugeiconsIcon
+                icon={CheckIcon}
+                className={
+                  actions != null
+                    ? "size-4 group-hover/dropdown-menu-item-row:hidden group-focus-within/dropdown-menu-item-row:hidden"
+                    : "group-hover/dropdown-menu-checkbox-item:hidden group-focus-visible/dropdown-menu-checkbox-item:hidden"
+                }
+                aria-hidden="true"
+              />
+              <HugeiconsIcon
+                icon={XIcon}
+                className={
+                  actions != null
+                    ? "size-4 hidden group-hover/dropdown-menu-item-row:block group-focus-within/dropdown-menu-item-row:block"
+                    : "hidden group-hover/dropdown-menu-checkbox-item:block group-focus-visible/dropdown-menu-checkbox-item:block"
+                }
+                aria-hidden="true"
+              />
+            </MenuPrimitive.CheckboxItemIndicator>
+          </span>
+          {children}
+        </MenuPrimitive.CheckboxItem>
+      </DropdownMenuItemRow>
     );
   },
 );
@@ -469,12 +650,14 @@ const DropdownMenuRadioItem = /* @__PURE__ */ withRef(
   function DropdownMenuRadioItem({
     className,
     children,
+    actions,
     inset,
     searchValue,
     style,
     ...props
   }: MenuPrimitive.RadioItem.Props & {
     inset?: boolean;
+    actions?: React.ReactNode;
     searchValue?: string;
   }) {
     const search = useDropdownMenuSearch();
@@ -486,32 +669,40 @@ const DropdownMenuRadioItem = /* @__PURE__ */ withRef(
     const isHidden = query ? !text.includes(query) : false;
 
     return (
-      <MenuPrimitive.RadioItem
-        data-slot="dropdown-menu-radio-item"
-        data-search-visible={search && !isHidden ? "" : undefined}
-        data-inset={inset}
-        className={cn(
-          "group/radio-item",
-          menuSelectionItemClassName,
-          className,
-        )}
-        style={isHidden ? { ...style, display: "none" } : style}
-        {...props}
-      >
-        <span
-          className="pointer-events-none absolute end-2 flex items-center justify-center"
-          data-slot="dropdown-menu-radio-item-indicator"
+      <DropdownMenuItemRow actions={actions} selection={true} hidden={isHidden}>
+        <MenuPrimitive.RadioItem
+          data-slot="dropdown-menu-radio-item"
+          data-search-visible={search && !isHidden ? "" : undefined}
+          data-inset={inset}
+          className={cn(
+            "group/radio-item",
+            menuSelectionItemClassName,
+            actions != null &&
+              "static min-w-0 flex-1 pe-2 before:absolute before:inset-0 before:rounded-sm",
+            className,
+          )}
+          style={isHidden ? { ...style, display: "none" } : style}
+          {...props}
         >
-          <MenuPrimitive.RadioItemIndicator>
-            <HugeiconsIcon
-              icon={CheckIcon}
-              className="size-4"
-              aria-hidden="true"
-            />
-          </MenuPrimitive.RadioItemIndicator>
-        </span>
-        {children}
-      </MenuPrimitive.RadioItem>
+          <span
+            className={
+              actions != null
+                ? "pointer-events-none absolute end-1 flex size-6 items-center justify-center"
+                : "pointer-events-none absolute end-2 flex items-center justify-center"
+            }
+            data-slot="dropdown-menu-radio-item-indicator"
+          >
+            <MenuPrimitive.RadioItemIndicator>
+              <HugeiconsIcon
+                icon={CheckIcon}
+                className="size-4"
+                aria-hidden="true"
+              />
+            </MenuPrimitive.RadioItemIndicator>
+          </span>
+          {children}
+        </MenuPrimitive.RadioItem>
+      </DropdownMenuItemRow>
     );
   },
 );
@@ -590,7 +781,7 @@ function DropdownMenuSearch({
         </span>
         <input
           className="placeholder:text-muted-foreground/80 focus-visible:outline-none col-start-1 row-start-1 min-w-0 bg-transparent text-sm"
-          value={search.query}
+          value={search.inputValue}
           onChange={(event) => {
             search.setQuery(event.target.value);
             onChange?.(event);
@@ -661,6 +852,7 @@ export {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuItem,
+  DropdownMenuItemAction,
   DropdownMenuCheckboxItem,
   DropdownMenuSwitchItem,
   DropdownMenuRadioGroup,

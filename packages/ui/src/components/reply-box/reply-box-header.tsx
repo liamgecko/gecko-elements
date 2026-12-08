@@ -28,6 +28,8 @@ import type { ReplyBoxChannel, ReplyBoxChannelType } from "./reply-box-actions";
 export type ReplyBoxHeaderProps = React.ComponentProps<"div"> & {
   showChannelSwitcher?: boolean;
   showExpand?: boolean;
+  channelSwitcher?: React.ReactNode;
+  expandDisabled?: boolean;
   channels?: { type: ReplyBoxChannelType; label: string }[];
   channel?: ReplyBoxChannel;
 };
@@ -35,6 +37,8 @@ export type ReplyBoxHeaderProps = React.ComponentProps<"div"> & {
 export const ReplyBoxHeader = /* @__PURE__ */ withRef(function ReplyBoxHeader({
   showChannelSwitcher = false,
   showExpand = false,
+  channelSwitcher,
+  expandDisabled,
   channels,
   channel: channelProp,
   className,
@@ -45,6 +49,7 @@ export const ReplyBoxHeader = /* @__PURE__ */ withRef(function ReplyBoxHeader({
   const expanded = ctx.expanded;
   const toggleExpanded = ctx.toggleExpanded;
   const noteMode = ctx.noteMode;
+  const { labels } = ctx;
 
   const [open, setOpen] = React.useState(false);
 
@@ -72,64 +77,61 @@ export const ReplyBoxHeader = /* @__PURE__ */ withRef(function ReplyBoxHeader({
         .join(" ")}
       {...props}
     >
-      {showChannelSwitcher ? (
-        <DropdownMenu
-          searchable
-          searchPlaceholder="Search channels…"
-          open={noteMode ? false : open}
-          onOpenChange={(next) => {
-            if (noteMode) return;
-            setOpen(next);
-          }}
-        >
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                dropdown
-                className="px-1.5"
-                disabled={noteMode}
-                title={
-                  noteMode
-                    ? "Channel switching is disabled in note mode"
-                    : undefined
-                }
-              >
-                <span className="truncate">
-                  {channel.label || "Select a channel"}
-                </span>
-              </Button>
-            }
-          />
-          <DropdownMenuContent className="w-56">
-            <DropdownMenuGroup>
-              <DropdownMenuRadioGroup
-                value={selectedKey}
-                onValueChange={(value) => {
-                  const next = options.find(
-                    (c) => `${c.type}:${c.label}` === value,
-                  );
-                  if (next) ctx.setChannel(next);
-                  setOpen(false);
-                }}
-              >
-                {options.map((c) => (
-                  <DropdownMenuRadioItem
-                    key={`${c.type}:${c.label}`}
-                    value={`${c.type}:${c.label}`}
-                  >
-                    {c.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <div />
-      )}
+      {channelSwitcher ??
+        (showChannelSwitcher ? (
+          <DropdownMenu
+            searchable
+            searchPlaceholder={labels.searchChannels}
+            open={noteMode ? false : open}
+            onOpenChange={(next) => {
+              if (noteMode) return;
+              setOpen(next);
+            }}
+          >
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  dropdown
+                  className="px-1.5"
+                  disabled={noteMode}
+                  title={noteMode ? labels.channelSwitchDisabled : undefined}
+                >
+                  <span className="truncate">
+                    {channel.label || labels.selectChannel}
+                  </span>
+                </Button>
+              }
+            />
+            <DropdownMenuContent className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuRadioGroup
+                  value={selectedKey}
+                  onValueChange={(value) => {
+                    const next = options.find(
+                      (c) => `${c.type}:${c.label}` === value,
+                    );
+                    if (next) ctx.setChannel(next);
+                    setOpen(false);
+                  }}
+                >
+                  {options.map((c) => (
+                    <DropdownMenuRadioItem
+                      key={`${c.type}:${c.label}`}
+                      value={`${c.type}:${c.label}`}
+                    >
+                      {c.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <div />
+        ))}
 
       {showExpand ? (
         <TooltipProvider>
@@ -140,10 +142,9 @@ export const ReplyBoxHeader = /* @__PURE__ */ withRef(function ReplyBoxHeader({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={
-                    expanded ? "Minimize reply box" : "Maximize reply box"
-                  }
+                  aria-label={expanded ? labels.collapse : labels.expand}
                   aria-expanded={expanded}
+                  disabled={expandDisabled}
                   onClick={toggleExpanded}
                 >
                   {expanded ? (
@@ -163,7 +164,7 @@ export const ReplyBoxHeader = /* @__PURE__ */ withRef(function ReplyBoxHeader({
               }
             />
             <TooltipContent side="top">
-              <p>{expanded ? "Minimize reply box" : "Maximize reply box"}</p>
+              <p>{expanded ? labels.collapse : labels.expand}</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>

@@ -429,7 +429,10 @@ const SidebarHeader = /* @__PURE__ */ withRef(function SidebarHeader({
     <div
       data-slot="sidebar-header"
       data-sidebar="header"
-      className={cn("gap-2 p-2 flex flex-col", className)}
+      className={cn(
+        "gap-2 p-2 flex flex-col",
+        className,
+      )}
       {...props}
     />
   );
@@ -443,10 +446,7 @@ const SidebarFooter = /* @__PURE__ */ withRef(function SidebarFooter({
     <div
       data-slot="sidebar-footer"
       data-sidebar="footer"
-      className={cn(
-        "gap-2 p-2 flex flex-col",
-        className,
-      )}
+      className={cn("gap-2 p-2 flex flex-col", className)}
       {...props}
     />
   );
@@ -682,6 +682,8 @@ type CollapsedSubMenuEntry = {
   key: string;
   label: string;
   href?: string;
+  target?: React.HTMLAttributeAnchorTarget;
+  rel?: string;
   onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   actions: CollapsedSubMenuAction[];
   actionTriggerLabel?: string;
@@ -763,6 +765,8 @@ function collectCollapsedSubMenuEntries(
           key: `${label}-${entries.length}`,
           label,
           href: button.props.href,
+          target: button.props.target,
+          rel: button.props.rel,
           onClick: button.props.onClick,
           actions: actionsMenu
             ? extractDropdownMenuActions(
@@ -885,7 +889,15 @@ const SidebarCollapsedSubMenuItem = /* @__PURE__ */ withRef(
                     <DropdownMenuItem
                       key={entry.key}
                       className="whitespace-nowrap"
-                      render={entry.href ? <a href={entry.href} /> : undefined}
+                      render={
+                        entry.href ? (
+                          <a
+                            href={entry.href}
+                            target={entry.target}
+                            rel={entry.rel}
+                          />
+                        ) : undefined
+                      }
                       onClick={selectEntry}
                     >
                       {entry.label}
@@ -900,6 +912,15 @@ const SidebarCollapsedSubMenuItem = /* @__PURE__ */ withRef(
                   >
                     <DropdownMenuItem
                       className="min-w-0 flex-1 pe-8 whitespace-nowrap"
+                      render={
+                        entry.href ? (
+                          <a
+                            href={entry.href}
+                            target={entry.target}
+                            rel={entry.rel}
+                          />
+                        ) : undefined
+                      }
                       onClick={selectEntry}
                     >
                       {entry.label}

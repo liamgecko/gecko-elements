@@ -198,8 +198,14 @@ Keep promise state copy in the same content field. Gecko uses `title` for loadin
 | `timeout`      | `number`       | `5000`  | Sets the default auto-dismiss time           |
 | `limit`        | `number`       | `3`     | Sets the maximum number displayed at once    |
 | `toastManager` | `ToastManager` | `toast` | Supplies the manager used by this provider   |
+| `viewportProps` | `Omit<ToastPrimitive.Viewport.Props, "children">` | — | Supplies native viewport props for application layout integration |
 
 Toaster also accepts children rendered inside ToastProvider.
+
+`viewportProps` accepts native viewport props (excluding children). Use its
+`className` for application layout integration, such as a z-index that keeps
+feedback above existing application overlays. Elements retains ownership of the
+viewport content and toast presentation; omitted props preserve all defaults.
 
 ## Accessibility
 

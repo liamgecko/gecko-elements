@@ -138,6 +138,10 @@ When a description remains useful during validation, render both description and
 
 Use FieldTitle only for visible supporting content that does not label a control. It has label styling but renders a `div` and creates no accessible association. Prefer FieldLabel whenever the text names an interactive control.
 
+Pass `as="div"` to `FieldDescription` for block content such as a list.
+Associate the description with the field by ID through `aria-describedby`.
+The default element is a paragraph.
+
 ## FieldContent
 
 FieldContent keeps a control-owned label, description and error together in horizontal or compound layouts. Use it when the control already owns its accessible label, including Gecko Checkbox and CheckboxGroup compositions.

@@ -12,9 +12,11 @@ import {
   Command,
   CommandDialog,
   CommandEmpty,
+  CommandFooter,
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItemIcon,
   CommandList,
   CommandSeparator,
   CommandShortcut,
@@ -37,9 +39,11 @@ export function CommandPage() {
   Command,
   CommandDialog,
   CommandEmpty,
+  CommandFooter,
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandItemIcon,
   CommandList,
   CommandSeparator,
   CommandShortcut,
@@ -54,7 +58,8 @@ export function CommandPage() {
     ├── CommandSeparator
     └── CommandGroup
         └── CommandItem
-            └── CommandShortcut`;
+            └── CommandShortcut
+└── CommandFooter`;
 
   const exampleSnippet = `<Command label="Quick actions" className="max-w-sm rounded-lg border">
   <CommandInput placeholder="Type a command or search..." />
@@ -62,80 +67,102 @@ export function CommandPage() {
     <CommandEmpty>No results found.</CommandEmpty>
     <CommandGroup heading="Suggestions">
       <CommandItem>
-        <HugeiconsIcon icon={Calendar} />
+        <CommandItemIcon><HugeiconsIcon icon={Calendar} /></CommandItemIcon>
         <span>Calendar</span>
       </CommandItem>
       <CommandItem>
-        <HugeiconsIcon icon={Smile} />
+        <CommandItemIcon><HugeiconsIcon icon={Smile} /></CommandItemIcon>
         <span>Search Emoji</span>
       </CommandItem>
       <CommandItem>
-        <HugeiconsIcon icon={Calculator} />
+        <CommandItemIcon><HugeiconsIcon icon={Calculator} /></CommandItemIcon>
         <span>Calculator</span>
       </CommandItem>
     </CommandGroup>
     <CommandSeparator />
     <CommandGroup heading="Settings">
       <CommandItem>
-        <HugeiconsIcon icon={User} />
+        <CommandItemIcon><HugeiconsIcon icon={User} /></CommandItemIcon>
         <span>Profile</span>
         <CommandShortcut>⌘P</CommandShortcut>
       </CommandItem>
       <CommandItem>
-        <HugeiconsIcon icon={CreditCard} />
+        <CommandItemIcon><HugeiconsIcon icon={CreditCard} /></CommandItemIcon>
         <span>Billing</span>
         <CommandShortcut>⌘B</CommandShortcut>
       </CommandItem>
       <CommandItem>
-        <HugeiconsIcon icon={Settings} />
+        <CommandItemIcon><HugeiconsIcon icon={Settings} /></CommandItemIcon>
         <span>Settings</span>
         <CommandShortcut>⌘S</CommandShortcut>
       </CommandItem>
     </CommandGroup>
   </CommandList>
+  <CommandFooter>
+    <span className="inline-flex items-center gap-1">
+      <CommandShortcut>↑</CommandShortcut><CommandShortcut>↓</CommandShortcut> to navigate
+    </span>
+    <span className="inline-flex items-center gap-1">
+      <CommandShortcut>↵</CommandShortcut> to open
+    </span>
+    <span className="inline-flex items-center gap-1">
+      <CommandShortcut>esc</CommandShortcut> to close
+    </span>
+  </CommandFooter>
 </Command>`;
 
   const triggerSnippet = `<Button onClick={() => setOpen(true)} variant="outline">
   Open command
 </Button>
-<CommandDialog open={open} onOpenChange={setOpen}>
+<CommandDialog open={open} onOpenChange={setOpen} showCloseButton closeButtonVariant="escape">
   <Command label="Quick actions">
     <CommandInput placeholder="Type a command or search..." />
     <CommandList>
       <CommandEmpty>No results found.</CommandEmpty>
       <CommandGroup heading="Suggestions">
         <CommandItem>
-          <HugeiconsIcon icon={Calendar} />
+          <CommandItemIcon><HugeiconsIcon icon={Calendar} /></CommandItemIcon>
           <span>Calendar</span>
         </CommandItem>
         <CommandItem>
-          <HugeiconsIcon icon={Smile} />
+          <CommandItemIcon><HugeiconsIcon icon={Smile} /></CommandItemIcon>
           <span>Search Emoji</span>
         </CommandItem>
         <CommandItem>
-          <HugeiconsIcon icon={Calculator} />
+          <CommandItemIcon><HugeiconsIcon icon={Calculator} /></CommandItemIcon>
           <span>Calculator</span>
         </CommandItem>
       </CommandGroup>
       <CommandSeparator />
       <CommandGroup heading="Settings">
         <CommandItem>
-          <HugeiconsIcon icon={User} />
+          <CommandItemIcon><HugeiconsIcon icon={User} /></CommandItemIcon>
           <span>Profile</span>
           <CommandShortcut>⌘P</CommandShortcut>
         </CommandItem>
         <CommandItem>
-          <HugeiconsIcon icon={CreditCard} />
+          <CommandItemIcon><HugeiconsIcon icon={CreditCard} /></CommandItemIcon>
           <span>Billing</span>
           <CommandShortcut>⌘B</CommandShortcut>
         </CommandItem>
         <CommandItem>
-          <HugeiconsIcon icon={Settings} />
+          <CommandItemIcon><HugeiconsIcon icon={Settings} /></CommandItemIcon>
           <span>Settings</span>
           <CommandShortcut>⌘S</CommandShortcut>
         </CommandItem>
       </CommandGroup>
     </CommandList>
+    <CommandFooter>
+      <span className="inline-flex items-center gap-1">
+        <CommandShortcut>↑</CommandShortcut><CommandShortcut>↓</CommandShortcut> to navigate
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <CommandShortcut>↵</CommandShortcut> to open
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <CommandShortcut>esc</CommandShortcut> to close
+      </span>
+    </CommandFooter>
   </Command>
 </CommandDialog>`;
 
@@ -156,10 +183,10 @@ export function CommandPage() {
             faster than hunting through menus.
             <br />
             <br />
-            Command is not shipped as a product-wide palette in Gecko yet —
-            adopt it only when that pattern lands. Avoid using it as a form
-            select, or as the only way to reach important actions. If the list
-            is short and always visible, use a{" "}
+            Command is approved for Admin’s Jump To navigation. Other product
+            surfaces require product approval. Avoid using it as a form select,
+            or as the only way to reach important actions. If the list is short
+            and always visible, use a{" "}
             <DocsPageLink to="/components/dropdown-menu">
               Dropdown menu
             </DocsPageLink>{" "}
@@ -222,37 +249,61 @@ export function CommandPage() {
                 <CommandEmpty>No results found.</CommandEmpty>
                 <CommandGroup heading="Suggestions">
                   <CommandItem>
-                    <HugeiconsIcon icon={Calendar} />
+                    <CommandItemIcon>
+                      <HugeiconsIcon icon={Calendar} />
+                    </CommandItemIcon>
                     <span>Calendar</span>
                   </CommandItem>
                   <CommandItem>
-                    <HugeiconsIcon icon={Smile} />
+                    <CommandItemIcon>
+                      <HugeiconsIcon icon={Smile} />
+                    </CommandItemIcon>
                     <span>Search Emoji</span>
                   </CommandItem>
                   <CommandItem>
-                    <HugeiconsIcon icon={Calculator} />
+                    <CommandItemIcon>
+                      <HugeiconsIcon icon={Calculator} />
+                    </CommandItemIcon>
                     <span>Calculator</span>
                   </CommandItem>
                 </CommandGroup>
                 <CommandSeparator />
                 <CommandGroup heading="Settings">
                   <CommandItem>
-                    <HugeiconsIcon icon={User} />
+                    <CommandItemIcon>
+                      <HugeiconsIcon icon={User} />
+                    </CommandItemIcon>
                     <span>Profile</span>
                     <CommandShortcut>⌘P</CommandShortcut>
                   </CommandItem>
                   <CommandItem>
-                    <HugeiconsIcon icon={CreditCard} />
+                    <CommandItemIcon>
+                      <HugeiconsIcon icon={CreditCard} />
+                    </CommandItemIcon>
                     <span>Billing</span>
                     <CommandShortcut>⌘B</CommandShortcut>
                   </CommandItem>
                   <CommandItem>
-                    <HugeiconsIcon icon={Settings} />
+                    <CommandItemIcon>
+                      <HugeiconsIcon icon={Settings} />
+                    </CommandItemIcon>
                     <span>Settings</span>
                     <CommandShortcut>⌘S</CommandShortcut>
                   </CommandItem>
                 </CommandGroup>
               </CommandList>
+              <CommandFooter>
+                <span className="inline-flex items-center gap-1">
+                  <CommandShortcut>↑</CommandShortcut>
+                  <CommandShortcut>↓</CommandShortcut> to navigate
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <CommandShortcut>↵</CommandShortcut> to open
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <CommandShortcut>esc</CommandShortcut> to close
+                </span>
+              </CommandFooter>
             </Command>
             <Code
               variant="block"
@@ -287,44 +338,73 @@ export function CommandPage() {
               >
                 Open command
               </Button>
-              <CommandDialog open={open} onOpenChange={setOpen}>
+              <CommandDialog
+                open={open}
+                onOpenChange={setOpen}
+                showCloseButton
+                closeButtonVariant="escape"
+              >
                 <Command label="Quick actions">
                   <CommandInput placeholder="Type a command or search..." />
                   <CommandList>
                     <CommandEmpty>No results found.</CommandEmpty>
                     <CommandGroup heading="Suggestions">
                       <CommandItem>
-                        <HugeiconsIcon icon={Calendar} />
+                        <CommandItemIcon>
+                          <HugeiconsIcon icon={Calendar} />
+                        </CommandItemIcon>
                         <span>Calendar</span>
                       </CommandItem>
                       <CommandItem>
-                        <HugeiconsIcon icon={Smile} />
+                        <CommandItemIcon>
+                          <HugeiconsIcon icon={Smile} />
+                        </CommandItemIcon>
                         <span>Search Emoji</span>
                       </CommandItem>
                       <CommandItem>
-                        <HugeiconsIcon icon={Calculator} />
+                        <CommandItemIcon>
+                          <HugeiconsIcon icon={Calculator} />
+                        </CommandItemIcon>
                         <span>Calculator</span>
                       </CommandItem>
                     </CommandGroup>
                     <CommandSeparator />
                     <CommandGroup heading="Settings">
                       <CommandItem>
-                        <HugeiconsIcon icon={User} />
+                        <CommandItemIcon>
+                          <HugeiconsIcon icon={User} />
+                        </CommandItemIcon>
                         <span>Profile</span>
                         <CommandShortcut>⌘P</CommandShortcut>
                       </CommandItem>
                       <CommandItem>
-                        <HugeiconsIcon icon={CreditCard} />
+                        <CommandItemIcon>
+                          <HugeiconsIcon icon={CreditCard} />
+                        </CommandItemIcon>
                         <span>Billing</span>
                         <CommandShortcut>⌘B</CommandShortcut>
                       </CommandItem>
                       <CommandItem>
-                        <HugeiconsIcon icon={Settings} />
+                        <CommandItemIcon>
+                          <HugeiconsIcon icon={Settings} />
+                        </CommandItemIcon>
                         <span>Settings</span>
                         <CommandShortcut>⌘S</CommandShortcut>
                       </CommandItem>
                     </CommandGroup>
                   </CommandList>
+                  <CommandFooter>
+                    <span className="inline-flex items-center gap-1">
+                      <CommandShortcut>↑</CommandShortcut>
+                      <CommandShortcut>↓</CommandShortcut> to navigate
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <CommandShortcut>↵</CommandShortcut> to open
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <CommandShortcut>esc</CommandShortcut> to close
+                    </span>
+                  </CommandFooter>
                 </Command>
               </CommandDialog>
             </div>
@@ -487,6 +567,19 @@ export function CommandPage() {
                 type: "boolean",
                 defaultValue: "false",
                 description: "Shows the dialog close button.",
+              },
+              {
+                name: "closeButtonVariant",
+                type: '"icon" | "escape"',
+                defaultValue: '"icon"',
+                description: "Presentation of the optional close control.",
+              },
+              {
+                name: "closeButtonText",
+                type: "string",
+                defaultValue: '"Close"',
+                description:
+                  "Translates the accessible label of the corner close control.",
               },
               {
                 name: "open",

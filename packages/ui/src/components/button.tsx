@@ -56,6 +56,10 @@ const buttonVariants = cva(
 );
 
 const buttonPresets = {
+  check: { icon: actionIcons.check, variant: "default" },
+  login: { icon: actionIcons.login, variant: "default" },
+  upload: { icon: actionIcons.upload, variant: "outline" },
+  view: { icon: actionIcons.view, variant: "outline" },
   add: { icon: actionIcons.add, variant: "default" },
   save: { icon: actionIcons.save, variant: "default" },
   cancel: { icon: actionIcons.cancel, variant: "outline" },

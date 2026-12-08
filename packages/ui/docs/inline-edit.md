@@ -90,6 +90,10 @@ The draft is initialized from `value` whenever editing begins. Inline edit does 
 
 Use a stable label that distinguishes adjacent Inline edits. Do not include “Edit”, “Save”, or “Cancel” in the supplied label because the component adds those actions.
 
+Use `editLabel`, `saveLabel` and `cancelLabel` for field-specific or
+translated button names. The existing names are derived from the field label
+when omitted.
+
 ## Interface
 
 | Property      | Type                     | Default  | Meaning                                                      |

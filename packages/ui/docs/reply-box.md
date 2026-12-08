@@ -148,6 +148,18 @@ const actions = [
 
 The first two tray items remain visible. Remaining actions move into More actions as space decreases. Keep the most important actions first and provide an overflow-compatible representation for custom rendered controls.
 
+## Attachments and custom editors
+
+Use `ReplyBoxContent`’s `onDropFiles`, `onPasteFiles`, and `uploading` for
+file interactions. Supply `ReplyBoxAttachments` and `ReplyBoxAttachment`
+for a removable file list and optional thumbnails. Product code validates
+files, owns pending uploads and frees any object URLs it creates.
+
+Pass a custom editor as children of `ReplyBoxContent` in the Chat or Textarea
+layout. `ReplyBoxHeader.channelSwitcher` accepts a caller-owned channel
+control. Use `sendDisabled` and `sending` for pending send state, and
+`labels` to translate composer controls.
+
 ## Interface
 
 ### ReplyBox

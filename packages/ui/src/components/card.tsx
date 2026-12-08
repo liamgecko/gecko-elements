@@ -137,10 +137,13 @@ const CardHeader = /* @__PURE__ */ withRef(function CardHeader({
   className,
   children,
   tooltip,
+  tooltipLabel = "More information",
   ...props
 }: React.ComponentProps<"div"> & {
   /** Show CardDescription in a help tooltip instead of under the title. */
   tooltip?: boolean;
+  /** Accessible name for the help trigger. */
+  tooltipLabel?: string;
 }) {
   const size = React.useContext(CardSizeContext);
   const { actions, descriptions, main } = partitionCardHeaderChildren(children);
@@ -195,7 +198,7 @@ const CardHeader = /* @__PURE__ */ withRef(function CardHeader({
       >
         {main}
         <Tooltip>
-          <TooltipTrigger aria-label="More information">
+          <TooltipTrigger aria-label={tooltipLabel}>
             <HugeiconsIcon icon={CircleHelp} className="size-3.5" aria-hidden />
           </TooltipTrigger>
           <TooltipContent side="top" className="max-w-xs text-pretty">

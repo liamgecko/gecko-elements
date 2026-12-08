@@ -68,7 +68,7 @@ export function ReplyBoxButtonTray({
   className,
   tooltipDelay = 0,
 }: ReplyBoxButtonTrayProps) {
-  const { noteMode, toggleNoteMode } = useReplyBox();
+  const { noteMode, toggleNoteMode, labels } = useReplyBox();
 
   const itemsKey = React.useMemo(
     () => items.map((item) => getReplyBoxTrayItemKey(item)).join("|"),
@@ -186,7 +186,10 @@ export function ReplyBoxButtonTray({
       const action = getReplyBoxAction(id);
       const isNote = id === "note-mode";
       const noteIcon = noteMode ? MessageSquare : action.icon;
-      const noteLabel = noteMode ? "Return to chat mode" : action.label;
+      const noteLabel =
+        isNote && noteMode
+          ? labels.returnToReply
+          : (labels.actions?.[id] ?? action.label);
       const Icon = isNote ? noteIcon : action.icon;
       const onClick = isNote ? toggleNoteMode : undefined;
 
@@ -212,7 +215,7 @@ export function ReplyBoxButtonTray({
         </Tooltip>
       );
     },
-    [noteMode, toggleNoteMode],
+    [labels, noteMode, toggleNoteMode],
   );
 
   const renderCustomIconButton = React.useCallback(
@@ -230,6 +233,9 @@ export function ReplyBoxButtonTray({
                 type="button"
                 variant="ghost-light"
                 size="icon-sm"
+                disabled={action.disabled}
+                loading={action.loading}
+                aria-pressed={action.pressed}
                 onClick={action.onClick}
               >
                 {renderGeckoIcon(Icon, replyBoxActionIconProps)}
@@ -271,11 +277,10 @@ export function ReplyBoxButtonTray({
             ? MessageSquare
             : action.icon
           : action.icon;
-        const label = isNote
-          ? noteMode
-            ? "Return to chat mode"
-            : action.label
-          : action.label;
+        const label =
+          isNote && noteMode
+            ? labels.returnToReply
+            : (labels.actions?.[item] ?? action.label);
         const onClick = isNote ? toggleNoteMode : undefined;
 
         return (
@@ -292,13 +297,18 @@ export function ReplyBoxButtonTray({
 
       const Icon = item.icon;
       return (
-        <DropdownMenuItem key={key} onClick={item.onClick}>
+        <DropdownMenuItem
+          key={key}
+          disabled={item.disabled || item.loading}
+          aria-busy={item.loading}
+          onClick={item.onClick}
+        >
           {renderGeckoIcon(Icon, { className: "size-4", "aria-hidden": true })}
           <span>{item.label}</span>
         </DropdownMenuItem>
       );
     },
-    [noteMode, toggleNoteMode],
+    [labels, noteMode, toggleNoteMode],
   );
 
   const renderMeasureButton = React.useCallback((item: ReplyBoxTrayItem) => {
@@ -367,7 +377,7 @@ export function ReplyBoxButtonTray({
                         type="button"
                         variant="ghost-light"
                         size="icon-sm"
-                        aria-label="More actions"
+                        aria-label={labels.moreActions}
                       >
                         <HugeiconsIcon
                           icon={EllipsisIcon}
@@ -380,7 +390,7 @@ export function ReplyBoxButtonTray({
                 )}
               />
               <TooltipContent side="top">
-                <p>More actions</p>
+                <p>{labels.moreActions}</p>
               </TooltipContent>
             </Tooltip>
             <DropdownMenuContent side="top" align="end" className="w-56">

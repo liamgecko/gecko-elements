@@ -17,6 +17,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuEmpty,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -25,11 +26,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@geckolabs/elements/components/dropdown-menu";
+import { Input } from "@geckolabs/elements/components/input";
 import { Calendar } from "@geckolabs/elements/components/calendar";
 import {
   Popover,
   PopoverContent,
-  PopoverClose,
   PopoverFooter,
   PopoverTitle,
   PopoverTrigger,
@@ -50,7 +51,16 @@ const FILTER_TRIGGER_ICONS = {
 } as const satisfies Record<string, GeckoIcon>;
 
 const filterMenuClassName =
-  "max-h-[min(20rem,var(--available-height))] overscroll-contain";
+  "max-w-[min(20rem,var(--available-width,20rem))] overscroll-contain";
+const filterOptionsMenuClassName = `max-h-[min(20rem,var(--available-height))] ${filterMenuClassName}`;
+
+function FilterMenuLabel({ children }: { children: string }) {
+  return (
+    <span className="min-w-0 truncate" title={children}>
+      {children}
+    </span>
+  );
+}
 
 export type FilterOption = {
   value: string;
@@ -66,6 +76,20 @@ export type FilterCategory = {
   /** Disable negation for APIs that only support inclusion filters. */
   allowNegation?: boolean;
   searchPlaceholder?: string;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  onOpenChange?: (open: boolean) => void;
+  selectedOptions?: readonly FilterOption[];
+  selectionMode?: "single" | "multiple";
+  loading?: boolean;
+  error?: string;
+  emptyLabel?: string;
+  operatorOptions?: readonly FilterOperator[];
+  editor?: {
+    render: (close: () => void) => React.ReactNode;
+    summary?: string;
+    onClear: () => void;
+  };
 };
 
 export type SortOption = {
@@ -96,6 +120,7 @@ export type FilterProps = Omit<React.ComponentProps<"div">, "onChange"> & {
     changeValues?: (category: string, values: string) => string;
     removeFilter?: (category: string) => string;
     noResults?: string;
+    loading?: string;
   };
   /** Button label. Also used as the aria-label when `trigger=\"icon\"`. */
   triggerLabel?: string;
@@ -220,6 +245,83 @@ function applyClearCategory(
   };
 }
 
+function FilterOptions({
+  category,
+  selected,
+  update,
+  noResults,
+  loadingLabel,
+}: {
+  category: FilterCategory;
+  selected: string[];
+  update: (updater: (current: string[]) => string[]) => void;
+  noResults: string;
+  loadingLabel: string;
+}) {
+  if (category.loading) {
+    return (
+      <p role="status" className="px-2 py-1.5 text-sm text-muted-foreground">
+        {loadingLabel}
+      </p>
+    );
+  }
+  if (category.error) {
+    return (
+      <p role="alert" className="px-2 py-1.5 text-sm text-destructive">
+        {category.error}
+      </p>
+    );
+  }
+  if (category.options.length === 0) {
+    return (
+      <p role="status" className="px-2 py-1.5 text-sm text-muted-foreground">
+        {noResults}
+      </p>
+    );
+  }
+
+  return (
+    <>
+      {category.selectionMode === "single" ? (
+        <DropdownMenuRadioGroup
+          value={selected[0] ?? ""}
+          onValueChange={(value) => update(() => [value])}
+        >
+          {category.options.map((option) => (
+            <DropdownMenuRadioItem
+              key={option.value}
+              value={option.value}
+              searchValue={option.label}
+            >
+              <FilterMenuLabel>{option.label}</FilterMenuLabel>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      ) : (
+        category.options.map((option) => (
+          <DropdownMenuCheckboxItem
+            key={option.value}
+            checked={selected.includes(option.value)}
+            onCheckedChange={(checked) =>
+              update((current) =>
+                checked
+                  ? current.includes(option.value)
+                    ? current
+                    : [...current, option.value]
+                  : current.filter((value) => value !== option.value),
+              )
+            }
+            searchValue={option.label}
+          >
+            <FilterMenuLabel>{option.label}</FilterMenuLabel>
+          </DropdownMenuCheckboxItem>
+        ))
+      )}
+      <DropdownMenuEmpty>{noResults}</DropdownMenuEmpty>
+    </>
+  );
+}
+
 export const Filter = /* @__PURE__ */ withRef(function Filter({
   className,
   categories,
@@ -241,12 +343,25 @@ export const Filter = /* @__PURE__ */ withRef(function Filter({
       operators: defaultOperators ?? {},
     }));
 
+  const addFilterRef = React.useRef<HTMLButtonElement>(null);
+  const [editorId, setEditorId] = React.useState<string>();
+  const activeEditor = categories.find((category) => category.id === editorId);
+  const closeEditor = () => setEditorId(undefined);
+
   const values = controlledValues ?? uncontrolledState.values;
   const operators = controlledOperators ?? uncontrolledState.operators;
 
   const commitState = React.useCallback(
     (updater: (prev: FilterUiState) => FilterUiState) => {
       const next = updater({ values, operators });
+      for (const category of categories) {
+        const allowed = category.operatorOptions;
+        if (!allowed?.length || !next.values[category.id]?.length) continue;
+        const current = next.operators[category.id];
+        if (!allowed.includes(current)) {
+          next.operators = { ...next.operators, [category.id]: allowed[0] };
+        }
+      }
 
       if (controlledValues === undefined || controlledOperators === undefined) {
         setUncontrolledState((current) => ({
@@ -260,7 +375,14 @@ export const Filter = /* @__PURE__ */ withRef(function Filter({
 
       onChange?.(next.values, next.operators);
     },
-    [controlledOperators, controlledValues, onChange, operators, values],
+    [
+      categories,
+      controlledOperators,
+      controlledValues,
+      onChange,
+      operators,
+      values,
+    ],
   );
 
   const categoriesById = React.useMemo(() => {
@@ -296,22 +418,30 @@ export const Filter = /* @__PURE__ */ withRef(function Filter({
       if ((selected ?? []).length > 0) active.add(id);
     }
     return categories
-      .map((category) => category.id)
-      .filter((id) => active.has(id));
+      .filter(
+        (category) =>
+          active.has(category.id) || category.editor?.summary !== undefined,
+      )
+      .map((category) => category.id);
   }, [categories, values]);
 
   const selectedItemCount = React.useMemo(() => {
-    return Object.values(values).reduce((sum, selected) => {
-      return sum + (selected?.length ?? 0);
-    }, 0);
-  }, [values]);
+    return (
+      Object.values(values).reduce((sum, selected) => {
+        return sum + (selected?.length ?? 0);
+      }, 0) +
+      categories.filter((category) => category.editor?.summary !== undefined)
+        .length
+    );
+  }, [categories, values]);
 
   const getTermDisplayText = React.useCallback(
     (category: FilterCategory, selectedValues: string[]) => {
       if (selectedValues.length === 1) {
-        const match = category.options.find(
-          (o) => o.value === selectedValues[0],
-        );
+        const match = [
+          ...category.options,
+          ...(category.selectedOptions ?? []),
+        ].find((o) => o.value === selectedValues[0]);
         return match?.label ?? selectedValues[0];
       }
       return (
@@ -337,6 +467,7 @@ export const Filter = /* @__PURE__ */ withRef(function Filter({
         <DropdownMenuTrigger
           render={
             <Button
+              ref={addFilterRef}
               variant="outline"
               size={trigger === "icon" ? "icon-sm" : "sm"}
               className="relative"
@@ -369,49 +500,88 @@ export const Filter = /* @__PURE__ */ withRef(function Filter({
             const searchable = category.searchable !== false;
             const selected = values[category.id] ?? [];
 
-            return (
-              <DropdownMenuSub key={category.id}>
-                <DropdownMenuSubTrigger
-                  disabled={category.options.length === 0}
+            if (category.editor) {
+              return (
+                <DropdownMenuItem
+                  key={category.id}
+                  onClick={() => setEditorId(category.id)}
                 >
-                  {category.label}
+                  <FilterMenuLabel>{category.label}</FilterMenuLabel>
+                  <HugeiconsIcon
+                    icon={ChevronRightIcon}
+                    className="ms-auto rtl:rotate-180"
+                    aria-hidden="true"
+                  />
+                </DropdownMenuItem>
+              );
+            }
+
+            return (
+              <DropdownMenuSub
+                key={category.id}
+                onOpenChange={category.onOpenChange}
+              >
+                <DropdownMenuSubTrigger
+                  disabled={
+                    category.options.length === 0 &&
+                    !category.onSearchChange &&
+                    !category.onOpenChange &&
+                    !category.loading &&
+                    !category.error
+                  }
+                >
+                  <FilterMenuLabel>{category.label}</FilterMenuLabel>
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent
-                  className={filterMenuClassName}
+                  className={filterOptionsMenuClassName}
                   searchable={searchable}
+                  searchValue={category.searchQuery}
+                  onSearchChange={category.onSearchChange}
+                  filterSearchResults={!category.onSearchChange}
+                  aria-busy={category.loading || undefined}
                   searchPlaceholder={
                     category.searchPlaceholder ??
                     `Search ${category.label.toLowerCase()}`
                   }
                 >
-                  {category.options.map((option) => (
-                    <DropdownMenuCheckboxItem
-                      key={option.value}
-                      checked={selected.includes(option.value)}
-                      onCheckedChange={(checked) => {
-                        const isOn = checked === true;
-                        updateCategory(category.id, (current) =>
-                          isOn
-                            ? current.includes(option.value)
-                              ? current
-                              : [...current, option.value]
-                            : current.filter((v) => v !== option.value),
-                        );
-                      }}
-                      searchValue={option.label}
-                    >
-                      {option.label}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                  <DropdownMenuEmpty>
-                    {labels?.noResults ?? "No results found."}
-                  </DropdownMenuEmpty>
+                  <FilterOptions
+                    category={category}
+                    selected={selected}
+                    update={(updater) => updateCategory(category.id, updater)}
+                    noResults={
+                      category.emptyLabel ??
+                      labels?.noResults ??
+                      "No results found."
+                    }
+                    loadingLabel={labels?.loading ?? "Loading…"}
+                  />
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             );
           })}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <Popover
+        open={Boolean(activeEditor?.editor)}
+        onOpenChange={(open) => {
+          if (!open) closeEditor();
+        }}
+      >
+        <PopoverContent
+          anchor={addFilterRef}
+          finalFocus={addFilterRef}
+          align="start"
+          className="w-auto"
+        >
+          {activeEditor?.editor && (
+            <>
+              <PopoverTitle>{activeEditor.label}</PopoverTitle>
+              {activeEditor.editor.render(closeEditor)}
+            </>
+          )}
+        </PopoverContent>
+      </Popover>
 
       {variant === "default" && activeCategoryIds.length > 0 && (
         <>
@@ -422,14 +592,28 @@ export const Filter = /* @__PURE__ */ withRef(function Filter({
               if (!category) return null;
 
               const selected = values[categoryId] ?? [];
-              if (selected.length === 0) return null;
+              if (selected.length === 0 && !category.editor) return null;
 
-              const op: FilterOperator =
+              const operatorOptions = category.operatorOptions?.length
+                ? category.operatorOptions
+                : ([
+                    "is",
+                    ...(category.allowNegation !== false
+                      ? (["is not"] as const)
+                      : []),
+                    ...(selected.length >= 2 ? (["is any of"] as const) : []),
+                  ] satisfies FilterOperator[]);
+              const currentOperator =
                 operators[categoryId] ??
                 (selected.length >= 2 ? "is any of" : "is");
-
-              const termText = getTermDisplayText(category, selected);
-              const showAnyOf = selected.length >= 2;
+              const op =
+                category.operatorOptions?.length &&
+                !operatorOptions.includes(currentOperator)
+                  ? operatorOptions[0]
+                  : currentOperator;
+              const termText =
+                category.editor?.summary ??
+                getTermDisplayText(category, selected);
               const searchable = category.searchable !== false;
 
               return (
@@ -441,112 +625,130 @@ export const Filter = /* @__PURE__ */ withRef(function Filter({
                     {category.label}
                   </span>
 
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="h-full rounded-none border-0 border-r border-border px-2 focus-visible:z-10"
-                          aria-label={
-                            labels?.changeOperator?.(
-                              category.label,
-                              labels.operators?.[op] ?? op,
-                            ) ??
-                            `Change ${category.label} operator, current value ${op}`
+                  {!category.editor &&
+                    (category.operatorOptions?.length === 1 ? (
+                      <span className="flex h-full items-center border-r border-border px-2 text-2xs text-muted-foreground">
+                        {labels?.operators?.[op] ?? op}
+                      </span>
+                    ) : (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              className="h-full rounded-none border-0 border-r border-border px-2 focus-visible:z-10"
+                              aria-label={
+                                labels?.changeOperator?.(
+                                  category.label,
+                                  labels.operators?.[op] ?? op,
+                                ) ??
+                                `Change ${category.label} operator, current value ${op}`
+                              }
+                            >
+                              {labels?.operators?.[op] ?? op}
+                            </Button>
                           }
+                        />
+                        <DropdownMenuContent
+                          align="start"
+                          side="bottom"
+                          sideOffset={4}
+                          className={cn(
+                            "min-w-[140px]",
+                            filterOptionsMenuClassName,
+                          )}
                         >
-                          {labels?.operators?.[op] ?? op}
-                        </Button>
-                      }
-                    />
-                    <DropdownMenuContent
-                      align="start"
-                      side="bottom"
-                      sideOffset={4}
-                      className={cn("min-w-[140px]", filterMenuClassName)}
-                    >
-                      <DropdownMenuRadioGroup
-                        value={op}
-                        onValueChange={(next) =>
-                          setOperator(categoryId, next as FilterOperator)
-                        }
-                      >
-                        <DropdownMenuRadioItem value="is">
-                          {labels?.operators?.is ?? "is"}
-                        </DropdownMenuRadioItem>
-                        {category.allowNegation !== false && (
-                          <DropdownMenuRadioItem value="is not">
-                            {labels?.operators?.["is not"] ?? "is not"}
-                          </DropdownMenuRadioItem>
-                        )}
-                        {showAnyOf && (
-                          <DropdownMenuRadioItem value="is any of">
-                            {labels?.operators?.["is any of"] ?? "is any of"}
-                          </DropdownMenuRadioItem>
-                        )}
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                          <DropdownMenuRadioGroup
+                            value={op}
+                            onValueChange={(next) =>
+                              setOperator(categoryId, next as FilterOperator)
+                            }
+                          >
+                            {operatorOptions.map((operator) => (
+                              <DropdownMenuRadioItem
+                                key={operator}
+                                value={operator}
+                              >
+                                {labels?.operators?.[operator] ?? operator}
+                              </DropdownMenuRadioItem>
+                            ))}
+                          </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ))}
 
-                  <DropdownMenu
-                    searchable={searchable}
-                    searchPlaceholder={
-                      category.searchPlaceholder ??
-                      `Search ${category.label.toLowerCase()}`
-                    }
-                  >
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="h-full rounded-none border-0 border-r border-border px-2 focus-visible:z-10"
-                          aria-label={
-                            labels?.changeValues?.(category.label, termText) ??
-                            `Change ${category.label} values, current value ${termText}`
-                          }
-                        >
-                          {termText}
-                        </Button>
-                      }
-                    />
-                    <DropdownMenuContent
-                      align="start"
-                      side="bottom"
-                      sideOffset={4}
-                      className={filterMenuClassName}
+                  {category.editor ? (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      className="h-full rounded-none border-0 border-r border-border px-2"
+                      onClick={() => setEditorId(categoryId)}
                     >
-                      {category.options.map((option) => (
-                        <DropdownMenuCheckboxItem
-                          key={option.value}
-                          checked={selected.includes(option.value)}
-                          onCheckedChange={(checked) => {
-                            const isOn = checked === true;
-                            updateCategory(categoryId, (current) =>
-                              isOn
-                                ? current.includes(option.value)
-                                  ? current
-                                  : [...current, option.value]
-                                : current.filter((v) => v !== option.value),
-                            );
-                          }}
-                          searchValue={option.label}
-                        >
-                          {option.label}
-                        </DropdownMenuCheckboxItem>
-                      ))}
-                      <DropdownMenuEmpty>
-                        {labels?.noResults ?? "No results found."}
-                      </DropdownMenuEmpty>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                      <FilterMenuLabel>{termText}</FilterMenuLabel>
+                    </Button>
+                  ) : (
+                    <DropdownMenu
+                      searchable={searchable}
+                      searchValue={category.searchQuery}
+                      onSearchChange={category.onSearchChange}
+                      filterSearchResults={!category.onSearchChange}
+                      onOpenChange={category.onOpenChange}
+                      searchPlaceholder={
+                        category.searchPlaceholder ??
+                        `Search ${category.label.toLowerCase()}`
+                      }
+                    >
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className="h-full min-w-0 max-w-80 rounded-none border-0 border-r border-border px-2 focus-visible:z-10"
+                            aria-label={
+                              labels?.changeValues?.(
+                                category.label,
+                                termText,
+                              ) ??
+                              `Change ${category.label} values, current value ${termText}`
+                            }
+                          >
+                            <FilterMenuLabel>{termText}</FilterMenuLabel>
+                          </Button>
+                        }
+                      />
+                      <DropdownMenuContent
+                        align="start"
+                        side="bottom"
+                        sideOffset={4}
+                        className={filterOptionsMenuClassName}
+                      >
+                        <FilterOptions
+                          category={category}
+                          selected={selected}
+                          update={(updater) =>
+                            updateCategory(categoryId, updater)
+                          }
+                          noResults={
+                            category.emptyLabel ??
+                            labels?.noResults ??
+                            "No results found."
+                          }
+                          loadingLabel={labels?.loading ?? "Loading…"}
+                        />
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
 
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    onClick={() => clearCategory(categoryId)}
+                    onClick={() =>
+                      category.editor
+                        ? category.editor.onClear()
+                        : clearCategory(categoryId)
+                    }
                     className="h-full rounded-none rounded-e-[inherit] hover:bg-muted focus-visible:z-10"
                     aria-label={
                       labels?.removeFilter?.(category.label) ??
@@ -616,7 +818,7 @@ export const Sort = /* @__PURE__ */ withRef(function Sort({
         />
         <DropdownMenuContent
           align="start"
-          className={cn("min-w-[220px]", filterMenuClassName)}
+          className={cn("min-w-[220px]", filterOptionsMenuClassName)}
         >
           <DropdownMenuRadioGroup
             value={value}
@@ -627,7 +829,7 @@ export const Sort = /* @__PURE__ */ withRef(function Sort({
           >
             {options.map((option) => (
               <DropdownMenuRadioItem key={option.value} value={option.value}>
-                {option.label}
+                <FilterMenuLabel>{option.label}</FilterMenuLabel>
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -706,7 +908,185 @@ export type DateRangeFilterProps = Omit<
    * Closes the popover after a preset is selected. Apply always closes it.
    */
   closeOnSelect?: boolean;
+  allowOpenEnded?: boolean;
+  dateBasis?: "local" | "utc";
+  min?: Date;
+  max?: Date;
+  locale?: React.ComponentProps<typeof Calendar>["locale"];
+  formatRange?: (range: DateRange) => string;
+  labels?: {
+    from?: string;
+    to?: string;
+    clear?: string;
+    presets?: Readonly<Record<string, string>>;
+  };
 };
+
+export type DateRangeEditorProps = Pick<
+  DateRangeFilterProps,
+  | "value"
+  | "applyLabel"
+  | "allowOpenEnded"
+  | "dateBasis"
+  | "min"
+  | "max"
+  | "locale"
+  | "labels"
+> & { onApply: (range: DateRange) => void };
+
+function dateInputValue(date: Date | undefined, basis: "local" | "utc") {
+  if (!date) return "";
+  const year = basis === "utc" ? date.getUTCFullYear() : date.getFullYear();
+  const month = basis === "utc" ? date.getUTCMonth() : date.getMonth();
+  const day = basis === "utc" ? date.getUTCDate() : date.getDate();
+
+  return [
+    String(year).padStart(4, "0"),
+    String(month + 1).padStart(2, "0"),
+    String(day).padStart(2, "0"),
+  ].join("-");
+}
+
+function dateWithinBounds(
+  date: Date | undefined,
+  min: Date | undefined,
+  max: Date | undefined,
+  basis: "local" | "utc",
+) {
+  if (!date) return true;
+  const day = dateInputValue(date, basis);
+  return (
+    (!min || day >= dateInputValue(min, basis)) &&
+    (!max || day <= dateInputValue(max, basis))
+  );
+}
+
+function calendarDate(date: Date | undefined, basis: "local" | "utc") {
+  if (!date || basis === "local") return date;
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+function rangeDate(date: Date | undefined, basis: "local" | "utc") {
+  if (!date || basis === "local") return date;
+  return new Date(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()),
+  );
+}
+
+export function DateRangeEditor({
+  value,
+  onApply,
+  applyLabel = "Apply date range",
+  allowOpenEnded = false,
+  dateBasis = "local",
+  min,
+  max,
+  locale,
+  labels,
+}: DateRangeEditorProps) {
+  const [draft, setDraft] = React.useState(value);
+  const [month, setMonth] = React.useState(() => {
+    const today = new Date();
+    return (
+      calendarDate(
+        value?.from ??
+          value?.to ??
+          (dateWithinBounds(today, min, max, dateBasis) ? today : (min ?? max)),
+        dateBasis,
+      ) ?? today
+    );
+  });
+  const inputId = React.useId();
+  const from = draft?.from;
+  const to = draft?.to;
+  const canApply =
+    (allowOpenEnded ? Boolean(from || to) : Boolean(from && to)) &&
+    dateWithinBounds(from, min, max, dateBasis) &&
+    dateWithinBounds(to, min, max, dateBasis) &&
+    (!from ||
+      !to ||
+      dateInputValue(from, dateBasis) <= dateInputValue(to, dateBasis));
+
+  return (
+    <>
+      {allowOpenEnded && (
+        <div className="grid grid-cols-2 gap-3 border-b border-border p-3">
+          {(["from", "to"] as const).map((edge) => (
+            <div key={edge} className="grid gap-1.5">
+              <label htmlFor={`${inputId}-${edge}`} className="text-sm">
+                {edge === "from"
+                  ? (labels?.from ?? "From")
+                  : (labels?.to ?? "To")}
+              </label>
+              <Input
+                id={`${inputId}-${edge}`}
+                type="date"
+                size="sm"
+                min={dateInputValue(min, dateBasis) || undefined}
+                max={dateInputValue(max, dateBasis) || undefined}
+                value={dateInputValue(draft?.[edge], dateBasis)}
+                onInput={(event) => {
+                  if (event.currentTarget.validity.badInput) return;
+                  const value = event.currentTarget.value;
+                  const date = value
+                    ? new Date(
+                        `${value}T00:00:00${dateBasis === "utc" ? "Z" : ""}`,
+                      )
+                    : undefined;
+                  setDraft((current) => ({
+                    from: current?.from,
+                    to: current?.to,
+                    [edge]: date,
+                  }));
+                  if (date && dateWithinBounds(date, min, max, dateBasis)) {
+                    setMonth(calendarDate(date, dateBasis) ?? date);
+                  }
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      <Calendar
+        mode="range"
+        numberOfMonths={2}
+        locale={locale}
+        month={month}
+        onMonthChange={setMonth}
+        disabled={[
+          ...(min ? [{ before: calendarDate(min, dateBasis) ?? min }] : []),
+          ...(max ? [{ after: calendarDate(max, dateBasis) ?? max }] : []),
+        ]}
+        selected={
+          draft && {
+            from: calendarDate(from, dateBasis),
+            to: calendarDate(to, dateBasis),
+          }
+        }
+        onSelect={(range) =>
+          setDraft(
+            range && {
+              from: rangeDate(range.from, dateBasis),
+              to: rangeDate(range.to, dateBasis),
+            },
+          )
+        }
+      />
+      <PopoverFooter className="border-t border-border p-3">
+        <Button
+          type="button"
+          size="sm"
+          disabled={!canApply}
+          onClick={() => {
+            if (canApply && draft) onApply(draft);
+          }}
+        >
+          {applyLabel}
+        </Button>
+      </PopoverFooter>
+    </>
+  );
+}
 
 export const DateRangeFilter = /* @__PURE__ */ withRef(
   function DateRangeFilter({
@@ -718,6 +1098,13 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
     value,
     onChange,
     closeOnSelect = true,
+    allowOpenEnded = false,
+    dateBasis = "local",
+    min,
+    max,
+    locale,
+    formatRange,
+    labels,
     ...props
   }: DateRangeFilterProps) {
     const resolvedPresets = React.useMemo<readonly DateRangeFilterPreset[]>(
@@ -751,18 +1138,29 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
             id: "last-3-months",
             label: "Past 3 months",
             getRange: (now) => ({
-              from: new Date(
-                now.getFullYear(),
-                now.getMonth() - 3,
-                now.getDate(),
-                now.getHours(),
-                now.getMinutes(),
-              ),
+              from:
+                dateBasis === "utc"
+                  ? new Date(
+                      Date.UTC(
+                        now.getUTCFullYear(),
+                        now.getUTCMonth() - 3,
+                        now.getUTCDate(),
+                        now.getUTCHours(),
+                        now.getUTCMinutes(),
+                      ),
+                    )
+                  : new Date(
+                      now.getFullYear(),
+                      now.getMonth() - 3,
+                      now.getDate(),
+                      now.getHours(),
+                      now.getMinutes(),
+                    ),
               to: now,
             }),
           },
         ],
-      [presets],
+      [dateBasis, presets],
     );
 
     const [selectedPreset, setSelectedPreset] = React.useState<{
@@ -770,29 +1168,33 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
       range: DateRange;
     } | null>(null);
 
-    const [customRange, setCustomRange] = React.useState<DateRange | undefined>(
-      undefined,
-    );
-    const [calendarMonth, setCalendarMonth] = React.useState<Date>(
-      () => value?.from ?? new Date(),
-    );
-
     const selectedPresetMatchesValue =
       Boolean(selectedPreset?.range.from && selectedPreset.range.to) &&
       selectedPreset?.range.from?.getTime() === value?.from?.getTime() &&
       selectedPreset?.range.to?.getTime() === value?.to?.getTime();
 
     const resolvedTriggerLabel = React.useMemo(() => {
-      if (!value?.from || !value?.to) return triggerLabel;
+      if (
+        !value ||
+        (allowOpenEnded ? !value.from && !value.to : !value.from || !value.to)
+      )
+        return triggerLabel;
 
       const preset = selectedPresetMatchesValue
-        ? resolvedPresets.find((p) => p.id === selectedPreset?.id)
+        ? resolvedPresets.find((item) => item.id === selectedPreset?.id)
         : undefined;
-      if (preset) return preset.label;
+      if (preset) return labels?.presets?.[preset.id] ?? preset.label;
+      if (formatRange) return formatRange(value);
 
-      // Custom selected: show formatted range
-      return formatRangeForLabel(value);
+      const from = calendarDate(value.from, dateBasis);
+      const to = calendarDate(value.to, dateBasis);
+      if (!from && to) return `Until ${formatDateForLabel(to)}`;
+      return formatRangeForLabel({ from, to });
     }, [
+      allowOpenEnded,
+      dateBasis,
+      formatRange,
+      labels,
       resolvedPresets,
       selectedPreset?.id,
       selectedPresetMatchesValue,
@@ -806,7 +1208,6 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
         if (!preset) return;
         const range = preset.getRange(new Date());
         setSelectedPreset({ id: presetId, range });
-        setCustomRange(range);
         onChange?.(range);
       },
       [onChange, resolvedPresets],
@@ -814,23 +1215,18 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
 
     const [open, setOpen] = React.useState(false);
     const [showCustom, setShowCustom] = React.useState(false);
-    const canApplyCustomRange = Boolean(customRange?.from && customRange?.to);
-
-    const applyCustomRange = () => {
-      if (!canApplyCustomRange) return;
+    const applyCustomRange = (range: DateRange) => {
       setSelectedPreset(null);
-      onChange?.(customRange);
+      onChange?.(range);
       setOpen(false);
       setShowCustom(false);
     };
 
-    const clearRange = React.useCallback(() => {
+    const clearRange = () => {
       setSelectedPreset(null);
-      setCustomRange(undefined);
-      setCalendarMonth(new Date());
       onChange?.(undefined);
       setOpen(false);
-    }, [onChange]);
+    };
 
     return (
       <div
@@ -840,10 +1236,6 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
         <Popover
           open={open}
           onOpenChange={(nextOpen) => {
-            if (nextOpen) {
-              setCustomRange(value);
-              setCalendarMonth(value?.from ?? new Date());
-            }
             setShowCustom(false);
             setOpen(nextOpen);
           }}
@@ -869,6 +1261,12 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
               className="flex min-w-52 flex-col p-1"
             >
               {resolvedPresets.map((preset) => {
+                const range =
+                  min || max ? preset.getRange(new Date()) : undefined;
+                const unavailable =
+                  range &&
+                  (!dateWithinBounds(range.from, min, max, dateBasis) ||
+                    !dateWithinBounds(range.to, min, max, dateBasis));
                 const isSelected =
                   selectedPresetMatchesValue &&
                   selectedPreset?.id === preset.id;
@@ -883,12 +1281,13 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
                       "w-full text-start hover:bg-accent hover:text-accent-foreground",
                     )}
                     aria-pressed={isSelected}
+                    disabled={unavailable}
                     onClick={() => {
                       handlePresetSelect(preset.id);
                       if (closeOnSelect) setOpen(false);
                     }}
                   >
-                    {preset.label}
+                    {labels?.presets?.[preset.id] ?? preset.label}
                     {isSelected && (
                       <span className="pointer-events-none absolute end-2 flex items-center justify-center">
                         <HugeiconsIcon
@@ -902,16 +1301,7 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
                 );
               })}
               {resolvedPresets.length > 0 && <DropdownMenuSeparator />}
-              <Popover
-                open={showCustom}
-                onOpenChange={(nextOpen) => {
-                  if (nextOpen) {
-                    setCustomRange(value);
-                    setCalendarMonth(value?.from ?? new Date());
-                  }
-                  setShowCustom(nextOpen);
-                }}
-              >
+              <Popover open={showCustom} onOpenChange={setShowCustom}>
                 <PopoverTrigger
                   render={
                     <button
@@ -937,27 +1327,22 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
                   className="w-auto gap-0 p-0"
                 >
                   <PopoverTitle className="sr-only">{customLabel}</PopoverTitle>
-                  <Calendar
-                    mode="range"
-                    numberOfMonths={2}
-                    selected={customRange}
-                    month={calendarMonth}
-                    onMonthChange={setCalendarMonth}
-                    onSelect={setCustomRange}
-                  />
-                  <PopoverFooter className="border-t border-border p-3">
-                    <PopoverClose
-                      render={
-                        <Button size="sm" disabled={!canApplyCustomRange} />
-                      }
-                      onClick={applyCustomRange}
-                    >
-                      {applyLabel}
-                    </PopoverClose>
-                  </PopoverFooter>
+                  {showCustom && (
+                    <DateRangeEditor
+                      value={value}
+                      onApply={applyCustomRange}
+                      applyLabel={applyLabel}
+                      allowOpenEnded={allowOpenEnded}
+                      dateBasis={dateBasis}
+                      min={min}
+                      max={max}
+                      locale={locale}
+                      labels={labels}
+                    />
+                  )}
                 </PopoverContent>
               </Popover>
-              {value?.from && (
+              {(value?.from || (allowOpenEnded && value?.to)) && (
                 <>
                   <DropdownMenuSeparator />
                   <button
@@ -974,7 +1359,7 @@ export const DateRangeFilter = /* @__PURE__ */ withRef(
                       className="size-4"
                       aria-hidden="true"
                     />
-                    Clear date filter
+                    {labels?.clear ?? "Clear date filter"}
                   </button>
                 </>
               )}

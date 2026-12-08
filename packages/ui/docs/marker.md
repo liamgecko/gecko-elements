@@ -14,7 +14,11 @@ Marker is a Shadcn component built with Base UI’s rendering utilities. There i
 ## Import
 
 ```tsx
-import { Marker, MarkerContent, MarkerIcon } from "@geckolabs/elements/components/marker";
+import {
+  Marker,
+  MarkerContent,
+  MarkerIcon,
+} from "@geckolabs/elements/components/marker";
 ```
 
 ## Composition
@@ -75,7 +79,7 @@ Do not put `role="status"` on a static note or repeatedly replace text faster th
 
 ## Shimmer
 
-Shimmer is a Shadcn utility for streaming status text. Gecko’s `MarkerContent` exposes a boolean `shimmer` convenience property that applies the Shadcn `shimmer` class:
+Shimmer is a Shadcn utility for streaming or actively progressing status text. Gecko’s `MarkerContent` exposes a boolean `shimmer` convenience property that applies the Shadcn `shimmer` class:
 
 ```tsx
 <Marker role="status">
@@ -83,7 +87,7 @@ Shimmer is a Shadcn utility for streaming status text. Gecko’s `MarkerContent`
 </Marker>
 ```
 
-Use shimmer only while text is actively streaming. Remove it when the update finishes. The effect and its CSS implementation belong to Shadcn, not Gecko.
+Use shimmer only while text is actively streaming or while a participant is actively typing. Remove it when streaming or typing ends. ChatHead owns its inline typing composition; keep typing subscriptions in the application. The effect and its CSS implementation belong to Shadcn, not Gecko.
 
 ## Interactive markers
 
@@ -105,11 +109,11 @@ Use an anchor for navigation and a button for an action. Keep visible MarkerCont
 
 ## Interface
 
-| Property                | Type                                   | Default     | Meaning                                            |
-| ----------------------- | -------------------------------------- | ----------- | -------------------------------------------------- |
-| `Marker.variant`        | `"default" \| "separator" \| "border"` | `"default"` | Sets the marker layout                             |
-| `Marker.render`         | `ReactElement \| function`             | `div`       | Replaces the root with another semantic element    |
-| `MarkerContent.shimmer` | `boolean`                              | `false`     | Applies Shadcn’s shimmer utility to streaming text |
+| Property                | Type                                   | Default     | Meaning                                                             |
+| ----------------------- | -------------------------------------- | ----------- | ------------------------------------------------------------------- |
+| `Marker.variant`        | `"default" \| "separator" \| "border"` | `"default"` | Sets the marker layout                                              |
+| `Marker.render`         | `ReactElement \| function`             | `div`       | Replaces the root with another semantic element                     |
+| `MarkerContent.shimmer` | `boolean`                              | `false`     | Applies Shadcn’s shimmer utility to streaming or active typing text |
 
 Marker, MarkerIcon and MarkerContent also accept the native properties of their rendered elements.
 
@@ -128,7 +132,7 @@ Marker, MarkerIcon and MarkerContent also accept the native properties of their 
 2. Use the default variant unless the note is a labelled separator or bordered row.
 3. Put decorative symbols inside MarkerIcon and meaningful text inside MarkerContent.
 4. Add `role="status"` only for an in-progress update that should be announced.
-5. Set `shimmer` only while MarkerContent is actively streaming.
+5. Set `shimmer` only while MarkerContent is actively streaming or represents active typing.
 6. Use `render` with an anchor for navigation and a button for actions.
 7. Use Badge for a standalone status label, Alert for a warning needing attention and Separator for an unlabelled division.
 8. Do not import Base UI rendering utilities or the Shadcn shimmer utility directly in application code.

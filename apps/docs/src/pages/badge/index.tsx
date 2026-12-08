@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Bell from "@hugeicons/core-free-icons/BellIcon";
 import ChevronRight from "@hugeicons/core-free-icons/ChevronRightIcon";
-import { HugeiconsIcon } from "@geckolabs/elements/lib/icon";
 import { Avatar, AvatarImage } from "@geckolabs/elements/components/avatar";
 import { Badge } from "@geckolabs/elements/components/badge";
 import { Code } from "@/components/layout/docs-code";
@@ -63,17 +62,17 @@ export function BadgePage() {
 
   const sizesSnippet = `<Badge size="xs|sm|md|lg|xl">Badge</Badge>`;
 
-  const leftIconSnippet = `<Badge leftIcon={<HugeiconsIcon icon={Bell} />}>
+  const leftIconSnippet = `<Badge leftIcon={Bell}>
   Icon left
 </Badge>`;
 
-  const rightIconSnippet = `<Badge rightIcon={<HugeiconsIcon icon={ChevronRight} />}>
+  const rightIconSnippet = `<Badge rightIcon={ChevronRight}>
   Icon right
 </Badge>`;
 
   const bothIconsSnippet = `<Badge
-  leftIcon={<HugeiconsIcon icon={Bell} />}
-  rightIcon={<HugeiconsIcon icon={ChevronRight} />}
+  leftIcon={Bell}
+  rightIcon={ChevronRight}
 >
   Both icons
 </Badge>`;
@@ -383,7 +382,7 @@ export function BadgePage() {
         >
           <ComponentExample>
             <div className="space-y-6">
-              <Badge leftIcon={<HugeiconsIcon icon={Bell} />}>Icon left</Badge>
+              <Badge leftIcon={Bell}>Icon left</Badge>
               <Code
                 variant="block"
                 language="tsx"
@@ -406,9 +405,7 @@ export function BadgePage() {
         >
           <ComponentExample>
             <div className="space-y-6">
-              <Badge rightIcon={<HugeiconsIcon icon={ChevronRight} />}>
-                Icon right
-              </Badge>
+              <Badge rightIcon={ChevronRight}>Icon right</Badge>
               <Code
                 variant="block"
                 language="tsx"
@@ -432,10 +429,7 @@ export function BadgePage() {
         >
           <ComponentExample>
             <div className="space-y-6">
-              <Badge
-                leftIcon={<HugeiconsIcon icon={Bell} />}
-                rightIcon={<HugeiconsIcon icon={ChevronRight} />}
-              >
+              <Badge leftIcon={Bell} rightIcon={ChevronRight}>
                 Both icons
               </Badge>
               <Code
@@ -649,12 +643,12 @@ export function BadgePage() {
             },
             {
               name: "leftIcon",
-              type: "React.ReactNode",
+              type: "IconSvgElement | React.ReactNode",
               description: "Symbol before the text.",
             },
             {
               name: "rightIcon",
-              type: "React.ReactNode",
+              type: "IconSvgElement | React.ReactNode",
               description: "Symbol after the text.",
             },
             {

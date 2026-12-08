@@ -495,6 +495,7 @@ function useComboboxAnchor(): { current: HTMLDivElement | null } {
 
 export {
   Combobox,
+  ComboboxClear,
   ComboboxInput,
   ComboboxContent,
   ComboboxList,

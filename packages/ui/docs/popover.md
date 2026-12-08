@@ -97,6 +97,11 @@ Use a real `form` and submission handler when values are submitted. Keep the sub
 
 ## Positioning
 
+PopoverContent keeps its standard `w-72` width when space allows and caps it at
+Base UI’s `--available-width` when the viewport or configured collision boundary
+is narrower. The cap includes Base UI’s collision clearance; no trigger-row
+measurement or application width override is needed.
+
 PopoverContent defaults to the bottom centre of its trigger with a four-pixel side offset. Set `side` and `align` only when the interface needs a different preferred placement:
 
 ```tsx
@@ -106,6 +111,26 @@ PopoverContent defaults to the bottom centre of its trigger with a four-pixel si
 Prefer logical `inline-start` and `inline-end` sides when placement should follow text direction. Base UI collision handling may flip or shift the panel to keep it in the viewport, so treat these values as preferences rather than guaranteed physical positions.
 
 Use `sideOffset` for space away from the trigger and `alignOffset` for movement along the alignment axis. Do not recreate positioning with margins, transforms or application CSS.
+
+For a popover contained within a scrolling application panel, set
+`portalProps={{ container: panelElement }}` and `collisionBoundary={panelElement}`
+on PopoverContent. Portal placement and the collision boundary are independent;
+configure both when the panel must own both. Use `collisionPadding` for the
+approved clearance from that boundary. These properties retain Base UI's
+positioning and collision handling. `portalProps.keepMounted` can preserve
+content while closed; it does not replace application-owned form state.
+
+```tsx
+<PopoverContent
+  side="bottom"
+  align="start"
+  portalProps={{ container: panelElement }}
+  collisionBoundary={panelElement}
+  collisionPadding={{ right: 14 }}
+>
+  {/* supporting content */}
+</PopoverContent>
+```
 
 ## Controlled state
 
@@ -137,7 +162,7 @@ Do not prevent Escape, outside press or focus restoration without a reviewed int
 | `PopoverContent.sideOffset`  | `number`                                                         | `4`        | Sets space between the trigger and panel          |
 | `PopoverContent.alignOffset` | `number`                                                         | `0`        | Shifts the panel along its alignment axis         |
 
-Popover, PopoverTrigger, PopoverTitle, PopoverDescription and PopoverClose accept the corresponding Base UI properties. PopoverContent accepts Base UI Popup properties plus the positioning properties listed above. PopoverHeader and PopoverFooter accept native `div` properties.
+Popover, PopoverTrigger, PopoverTitle, PopoverDescription and PopoverClose accept the corresponding Base UI properties. PopoverContent accepts Base UI Popup properties plus `side`, `align`, their offsets, `collisionBoundary` and `collisionPadding` from Base UI Positioner. It also accepts `portalProps` containing Base UI Portal's `container` and `keepMounted` properties. PopoverHeader and PopoverFooter accept native `div` properties.
 
 ## Accessibility
 

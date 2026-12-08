@@ -21,14 +21,17 @@ on the pending request. The application owns loading, errors and retry.
   <CardContent aria-busy={loading}>
     {loading ? (
       <>
-        <span role="status" className="sr-only">Loading account details…</span>
+        <span role="status" className="sr-only">
+          Loading account details…
+        </span>
         <Skeleton
           aria-hidden="true"
-          className="motion-reduce:animate-none"
           style={{ height: "2rem", width: "100%" }}
         />
       </>
-    ) : children}
+    ) : (
+      children
+    )}
   </CardContent>
 </Card>
 ```
@@ -37,9 +40,9 @@ on the pending request. The application owns loading, errors and retry.
 
 Skeleton accepts native div properties, including `className` and `style` for
 layout dimensions. Match the approximate dimensions of the incoming content.
-Skeleton owns its muted surface, radius and pulse. Use
-`motion-reduce:animate-none` to respect reduced motion; do not replace its colours
-or animation with a product-specific treatment.
+Skeleton owns its muted surface, radius and pulse. It automatically disables
+the pulse when the user prefers reduced motion; consumers do not add motion
+classes. Do not replace its colours or animation with a product-specific treatment.
 
 ## Accessibility
 

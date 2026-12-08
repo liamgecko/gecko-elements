@@ -20,7 +20,7 @@ const Kbd = /* @__PURE__ */ withRef(function Kbd({
 const KbdGroup = /* @__PURE__ */ withRef(function KbdGroup({
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"kbd">) {
   return (
     <kbd
       data-slot="kbd-group"

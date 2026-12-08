@@ -54,10 +54,14 @@ const DialogContent = /* @__PURE__ */ withRef(function DialogContent({
   className,
   children,
   showCloseButton = true,
+  hideOverlay = false,
+  closeButtonText = "Close",
   size = "md",
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
+  hideOverlay?: boolean;
+  closeButtonText?: string;
   size?: DialogSize;
 }) {
   const sizeClass =
@@ -75,7 +79,7 @@ const DialogContent = /* @__PURE__ */ withRef(function DialogContent({
 
   return (
     <DialogPortal>
-      <DialogOverlay />
+      {!hideOverlay && <DialogOverlay />}
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         data-size={size}
@@ -101,7 +105,7 @@ const DialogContent = /* @__PURE__ */ withRef(function DialogContent({
             }
           >
             <HugeiconsIcon icon={XIcon} aria-hidden="true" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{closeButtonText}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

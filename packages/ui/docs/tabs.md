@@ -140,7 +140,7 @@ const [tab, setTab] = React.useState("events")
 
 TabsList uses manual activation by default. Arrow keys move focus, then Enter or Space activates the focused tab. Set `activateOnFocus` when moving focus should immediately activate each tab. Focus loops from the final tab to the first by default.
 
-Disabled triggers are skipped during keyboard navigation. Set the initial or controlled value to an enabled trigger.
+Disabled triggers remain reachable with arrow keys so their labels can be discovered, but cannot be selected. Set the initial or controlled value to an enabled trigger.
 
 ## Persistent panels
 
@@ -186,7 +186,7 @@ TabsList accepts the remaining Base UI Tabs List properties.
 | Property       | Type             | Default | Meaning                                                   |
 | -------------- | ---------------- | ------- | --------------------------------------------------------- |
 | `value`        | `Tabs.Tab.Value` | none    | Connects the trigger to the panel with the matching value |
-| `disabled`     | `boolean`        | `false` | Prevents selection and skips keyboard focus               |
+| `disabled`     | `boolean`        | `false` | Prevents selection; arrow-key focus remains available               |
 | `nativeButton` | `boolean`        | `true`  | Preserves button behaviour when replacing the element     |
 | `render`       | render prop      | none    | Replaces or composes the rendered element                 |
 

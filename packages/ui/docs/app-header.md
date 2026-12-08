@@ -77,6 +77,10 @@ Accounts appear as radio items in a labelled “Accounts” group. Pass `selecte
 
 Use stable account identifiers. The application must keep the visible label synchronized with the current account. Search is enabled by default and may be disabled when the product does not need it.
 
+Translate `accountsLabel` (the account-group heading), `searchPlaceholder` and
+`emptyLabel` in the consuming application. English defaults remain available for
+unconfigured consumers.
+
 ## Status controls
 
 ```tsx
@@ -94,6 +98,35 @@ Include only controls that exist in the product. Passing `true` enables an uncon
 Status controls expose their state through Toggle semantics and a supplementary tooltip. AppHeaderControls applies its delay directly to those tooltip triggers and relies on the application’s shared TooltipProvider.
 
 Pass `disabled` for read-only status or while an availability request is pending. Keep `pressed` tied to application state and preserve the confirmed state on request failure.
+
+### Existing status menus
+
+When a product already exposes availability inside a menu, supply `menu` on the
+status control. The header icon then opens the menu without changing availability.
+The menu contains an Elements Dropdown Menu switch item followed by the supplied
+actions. The switch stays open after activation. Application callbacks continue
+to own status updates and navigation.
+
+```tsx
+<AppHeaderControls
+  conversation={{
+    pressed: conversationOnline,
+    onPressedChange: setConversationOnline,
+    "aria-label": "Conversation status",
+    menu: {
+      statusLabel: `Status: ${conversationOnline ? "Available" : "Unavailable"}`,
+      showStatus: canUpdateAvailability,
+      items: [{ id: "settings", label: "Chat settings", href: settingsUrl }],
+    },
+  }}
+/>
+```
+
+`menu.statusLabel` supplies the translated status-row label. `menu.showStatus`
+defaults to `true`; set it to `false` when the person can access the menu's links
+but cannot change availability. `menu.items` uses `AppHeaderUserMenuItem[]`,
+including native-link and action semantics. `menu.align` defaults to `"start"`.
+Omitting `menu` preserves the existing direct-toggle behaviour.
 
 ## User menu
 
@@ -117,6 +150,13 @@ Pass `disabled` for read-only status or while an availability request is pending
 User menu items may supply `href` and `target` for native links; use `onSelect` for actions or supplementary tracking. External links opened in a new tab receive `noopener noreferrer`. Set an item’s `unread` flag to show its notification dot and accessible “New updates” label. Set `unread` on AppHeaderUserMenu to show the avatar notification and announce it on the trigger. Set `unread` to `false` once the updates have been read.
 
 Every menu item requires a stable identifier. Use separators to express genuine groups and reserve the destructive treatment for destructive actions such as logout.
+
+For translated user menus, pass `aria-label` for the ordinary trigger name and
+`unreadAriaLabel` for the complete trigger name when updates are unread. Pass
+`unreadLabel` for the update announcement in the avatar and unread menu items.
+An item's own `unreadLabel` overrides the shared announcement. Omitting these
+properties preserves the English defaults; application code owns translation
+and locale changes.
 
 ## Interface
 
@@ -160,6 +200,7 @@ AppHeaderActions accepts native `div` properties.
 | `accounts`          | `AppHeaderAccountItem[]`       | —                      | Supplies accounts and application callbacks  |
 | `searchable`        | `boolean`                      | `true`                 | Shows account search                         |
 | `searchPlaceholder` | `string`                       | `"Search accounts..."` | Labels account search                        |
+| `accountsLabel`     | `string`                       | `"Accounts"`           | Translates the account-group heading         |
 | `emptyLabel`        | `ReactNode`                    | `"No accounts found."` | Labels an empty account search               |
 | `align`             | `"start" \| "center" \| "end"` | `"end"`                | Aligns the menu with its trigger             |
 | `className`         | `string`                       | —                      | Adds classes to the account-switcher trigger |
@@ -177,32 +218,35 @@ Each account item accepts `id`, `label`, `onSelect` and `disabled`. Application 
 
 ### AppHeaderStatusControlProps
 
-| Property          | Type                         | Default     | Meaning                                          |
-| ----------------- | ---------------------------- | ----------- | ------------------------------------------------ |
-| `pressed`         | `boolean`                    | —           | Controls availability                            |
-| `disabled`        | `boolean`                    | `false`     | Prevents changes for read-only or pending status |
-| `defaultPressed`  | `boolean`                    | `true`      | Sets initial uncontrolled availability           |
-| `onPressedChange` | `(pressed: boolean) => void` | —           | Runs when availability changes                   |
-| `onlineLabel`     | `string`                     | `"Online"`  | Labels the available state                       |
-| `offlineLabel`    | `string`                     | `"Offline"` | Labels the unavailable state                     |
-| `tooltipLabel`    | `string`                     | —           | Names the status in its tooltip                  |
-| `aria-label`      | `string`                     | —           | Overrides the toggle’s accessible name           |
+| Property          | Type                                                                                                                              | Default     | Meaning                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------- |
+| `pressed`         | `boolean`                                                                                                                         | —           | Controls availability                                                   |
+| `disabled`        | `boolean`                                                                                                                         | `false`     | Prevents changes for read-only or pending status                        |
+| `defaultPressed`  | `boolean`                                                                                                                         | `true`      | Sets initial uncontrolled availability                                  |
+| `onPressedChange` | `(pressed: boolean) => void`                                                                                                      | —           | Runs when availability changes                                          |
+| `onlineLabel`     | `string`                                                                                                                          | `"Online"`  | Labels the available state                                              |
+| `offlineLabel`    | `string`                                                                                                                          | `"Offline"` | Labels the unavailable state                                            |
+| `tooltipLabel`    | `string`                                                                                                                          | —           | Names the status in its tooltip                                         |
+| `aria-label`      | `string`                                                                                                                          | —           | Overrides the toggle’s accessible name                                  |
+| `menu`            | `{ statusLabel: ReactNode; showStatus?: boolean; items: readonly AppHeaderUserMenuItem[]; align?: "start" \| "center" \| "end" }` | —           | Opens the existing status-and-actions menu instead of directly toggling |
 
 ### AppHeaderUserMenu
 
-| Property       | Type                              | Default       | Meaning                                                                |
-| -------------- | --------------------------------- | ------------- | ---------------------------------------------------------------------- |
-| `unread`       | `boolean`                         | `false`       | Shows the avatar notification and announces new updates on the trigger |
-| `name`         | `ReactNode`                       | —             | Displays the signed-in person                                          |
-| `avatar`       | `{ name?: string; src?: string }` | —             | Supplies avatar identity and image                                     |
-| `items`        | `AppHeaderUserMenuItem[]`         | —             | Supplies menu actions with stable IDs                                  |
-| `align`        | `"start" \| "center" \| "end"`    | `"end"`       | Aligns the menu with its trigger                                       |
-| `open`         | `boolean`                         | —             | Controls the menu’s open state                                         |
-| `onOpenChange` | `(open: boolean) => void`         | —             | Runs when the open state changes                                       |
-| `aria-label`   | `string`                          | `"User menu"` | Supplies the trigger’s accessible name                                 |
-| `className`    | `string`                          | —             | Adds classes to the user-menu trigger                                  |
+| Property          | Type                              | Default       | Meaning                                                                |
+| ----------------- | --------------------------------- | ------------- | ---------------------------------------------------------------------- |
+| `unread`          | `boolean`                         | `false`       | Shows the avatar notification and announces new updates on the trigger |
+| `unreadLabel`     | `string`                          | —             | Translates avatar and menu-item update announcements                   |
+| `unreadAriaLabel` | `string`                          | —             | Supplies the complete translated trigger name when unread              |
+| `name`            | `ReactNode`                       | —             | Displays the signed-in person                                          |
+| `avatar`          | `{ name?: string; src?: string; fallbackColor?: string }` | —             | Supplies avatar identity and image                                     |
+| `items`           | `AppHeaderUserMenuItem[]`         | —             | Supplies menu actions with stable IDs                                  |
+| `align`           | `"start" \| "center" \| "end"`    | `"end"`       | Aligns the menu with its trigger                                       |
+| `open`            | `boolean`                         | —             | Controls the menu’s open state                                         |
+| `onOpenChange`    | `(open: boolean) => void`         | —             | Runs when the open state changes                                       |
+| `aria-label`      | `string`                          | `"User menu"` | Supplies the trigger’s accessible name                                 |
+| `className`       | `string`                          | —             | Adds classes to the user-menu trigger                                  |
 
-Each user menu item requires `id` and `label`, and accepts `href`, `target`, `onSelect`, `unread`, `variant`, `disabled` and `separatorBefore`. Item `unread` delegates to [Dropdown menu](dropdown-menu.md); the header does not render its own item indicator.
+Each user menu item requires `id` and `label`, and accepts `href`, `target`, `onSelect`, `unread`, `unreadLabel`, `variant`, `disabled` and `separatorBefore`. Item `unread` delegates to [Dropdown menu](dropdown-menu.md); the header does not render its own item indicator.
 
 ## Accessibility
 
@@ -236,3 +280,7 @@ Each user menu item requires `id` and `label`, and accepts `href`, `target`, `on
 - **Dropdown menu** — account and user menus.
 - **Toggle** — availability state controls.
 - **Tooltip** — supplementary status detail.
+
+The user-menu avatar accepts `fallbackColor` for the saved profile colour, using
+Avatar’s validation and automatic foreground contrast. Omit it for the neutral
+fallback. This does not change menu state, badges or photograph rendering.

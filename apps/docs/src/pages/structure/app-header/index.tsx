@@ -149,25 +149,6 @@ export function StructureAppHeaderPage() {
       </MainSection>
 
       <MainSection
-        id="status-controls"
-        title="Status controls"
-        description="Include the availability controls required by the product and connect controlled state in the application."
-      >
-        <ComponentExample>
-          <Code
-            variant="block"
-            language="tsx"
-            code={`<AppHeaderControls
-  call="true|false|{ pressed, onPressedChange }"
-  conversation="true|false|{ pressed, onPressedChange }"
-/>`}
-            showCopyButton
-            copyLabel="Copy example"
-          />
-        </ComponentExample>
-      </MainSection>
-
-      <MainSection
         id="do-dont"
         title="Do and don’t"
         description="Keep AppHeader as product chrome, not page structure."

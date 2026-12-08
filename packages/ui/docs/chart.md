@@ -106,7 +106,7 @@ first entry  → --chart-1 → var(--color-desktop)
 second entry → --chart-2 → var(--color-mobile)
 ```
 
-Automatic assignment supports up to five series. Do not hard-code colours, reorder config merely for appearance, use raw colour values, provide a theme override or add a sixth series without explicit consent. Request a library treatment when the approved palette is insufficient.
+Automatic assignment supports up to ten series. The first five use the existing Elements palette. Do not hard-code colours, reorder config merely for appearance, use raw colour values, provide a theme override or add an eleventh series without explicit consent. Request a library treatment when the approved palette is insufficient.
 
 Colour is never the only series identifier. Use labels, tooltip content and a legend where required.
 
@@ -123,6 +123,15 @@ Use `layout="polar"` for pie, donut, radar and radial charts:
 ```
 
 Polar layout owns centring, square proportions and maximum size. Do not add aspect-ratio, height, width, centring or Recharts label-colour classes.
+
+### Interactive series and labels
+
+Use `ChartInteractiveBar` for actionable bars. Give each bar an accessible
+name with `getActionLabel` and handle pointer and keyboard activation with
+`onActivate`. Use the native Bar for static data. `ChartPieLabel` positions
+a label at the leader-line endpoint. `ChartXAxisTickLabel angled` fits dense
+category labels. Pass `height` and `onResize` to `ChartContainer` for layouts
+that own the chart height.
 
 ## Tooltip and legend
 
@@ -189,7 +198,7 @@ ChartTooltipContent retains Shadcn’s `indicator`, `hideLabel`, `hideIndicator`
 
 ## Unapproved Gecko extensions
 
-`ChartTooltipGroupedContent`, `ChartLegendGroupedContent` and `ChartXAxisTickLabel` remain exported for compatibility but are not approved for new AI-generated implementation. They have no trusted human-documentation example. Ask for explicit review and consent before using, changing or documenting them.
+`ChartTooltipGroupedContent` and `ChartLegendGroupedContent` remain exported for compatibility but are not approved for new AI-generated implementation. They have no trusted human-documentation example. Ask for explicit review and consent before using, changing or documenting them.
 
 ## Styling contract
 

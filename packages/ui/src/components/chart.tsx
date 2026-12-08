@@ -1,9 +1,13 @@
 import { withRef } from "@geckolabs/elements/lib/with-ref";
 import * as React from "react";
 import {
+  Bar,
   Legend,
+  Rectangle,
   ResponsiveContainer,
   Tooltip,
+  type BarRectangleItem,
+  type PieLabelRenderProps,
   type DefaultLegendContentProps,
   type DefaultTooltipContentProps,
   type TooltipValueType,
@@ -15,7 +19,7 @@ import { cn } from "@geckolabs/elements/lib/utils";
 const THEMES = { light: "", dark: ".dark" } as const;
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const;
-const AUTOMATIC_CHART_COLOR_COUNT = 5;
+const AUTOMATIC_CHART_COLOR_COUNT = 10;
 type TooltipNameType = number | string;
 
 export type ChartConfig = Record<
@@ -53,11 +57,16 @@ const ChartContainer = /* @__PURE__ */ withRef(function ChartContainer({
   layout = "cartesian",
   title,
   initialDimension = INITIAL_DIMENSION,
+  height,
+  onResize,
+  style,
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig;
   /** Accessible chart name passed to the Recharts chart. */
   title: string;
+  height?: React.CSSProperties["height"];
+  onResize?: React.ComponentProps<typeof ResponsiveContainer>["onResize"];
   /** Cartesian charts are wide; polar charts use the approved square layout. */
   layout?: "cartesian" | "polar";
   children: React.ComponentProps<typeof ResponsiveContainer>["children"];
@@ -87,9 +96,17 @@ const ChartContainer = /* @__PURE__ */ withRef(function ChartContainer({
           className,
         )}
         {...props}
+        style={
+          height === undefined
+            ? style
+            : { ...style, height, aspectRatio: "auto" }
+        }
       >
         <ChartStyle id={chartId} config={config} />
-        <ResponsiveContainer initialDimension={initialDimension}>
+        <ResponsiveContainer
+          initialDimension={initialDimension}
+          onResize={onResize}
+        >
           {accessibleChart}
         </ResponsiveContainer>
       </div>
@@ -109,7 +126,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 
   if (firstUncolouredOverflow !== -1) {
     throw new Error(
-      "ChartConfig automatically colours up to five series. Request an approved library treatment before adding more.",
+      "ChartConfig automatically colours up to ten series. Request an approved library treatment before adding more.",
     );
   }
 
@@ -141,6 +158,77 @@ ${colorConfig
     />
   );
 };
+
+function ChartPieLabel({
+  x,
+  y,
+  cx,
+  cy,
+  children,
+}: Pick<PieLabelRenderProps, "x" | "y" | "cx" | "cy"> & {
+  children: React.ReactNode;
+}) {
+  const vertical = Math.abs(x - cx) < 0.5;
+  const above = y < cy;
+  return (
+    <text
+      x={x}
+      y={y}
+      dy={vertical ? (above ? -4 : 4) : 0}
+      textAnchor={vertical ? "middle" : x > cx ? "start" : "end"}
+      dominantBaseline={vertical ? (above ? "auto" : "hanging") : "central"}
+      className="recharts-pie-label-text fill-foreground"
+    >
+      {children}
+    </text>
+  );
+}
+
+type ChartInteractiveBarProps = Omit<
+  React.ComponentProps<typeof Bar>,
+  "shape" | "activeBar" | "onClick"
+> & {
+  onActivate: (entry: BarRectangleItem, index: number) => void;
+  getActionLabel: (entry: BarRectangleItem) => string;
+};
+
+function ChartInteractiveBar({
+  onActivate,
+  getActionLabel,
+  radius,
+  ...props
+}: ChartInteractiveBarProps) {
+  return (
+    <Bar
+      {...props}
+      onClick={onActivate}
+      shape={(entry) => (
+        <Rectangle
+          x={entry.x}
+          y={entry.y}
+          width={entry.width}
+          height={entry.height}
+          fill={entry.fill}
+          fillOpacity={entry.fillOpacity}
+          opacity={entry.opacity}
+          stroke={entry.stroke}
+          strokeWidth={entry.strokeWidth}
+          radius={radius}
+          role="button"
+          tabIndex={0}
+          aria-label={getActionLabel(entry)}
+          className="cursor-pointer hover:opacity-90 focus-visible:stroke-ring focus-visible:stroke-2"
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            event.stopPropagation();
+            onActivate(entry, entry.index);
+          }}
+        />
+      )}
+    />
+  );
+}
 
 const ChartTooltip = Tooltip;
 
@@ -202,22 +290,50 @@ function ChartXAxisTickLabel({
   maxLines = 2,
   maxCharsPerLine: maxCharsPerLineProp,
   lineHeight = 16,
+  angled = false,
+  tickFormatter,
+  index = 0,
   className,
 }: ChartAxisTickProps & {
   maxLines?: number;
   /** Force wrapping regardless of tick width (useful for dense categorical axes). */
   maxCharsPerLine?: number;
   lineHeight?: number;
+  angled?: boolean;
+  tickFormatter?: (value: unknown, index: number) => string | number;
+  index?: number;
   className?: string;
 }) {
   const xNumber = typeof x === "number" ? x : Number(x);
   const yNumber = typeof y === "number" ? y : Number(y);
   const widthNumber = typeof width === "number" ? width : Number(width);
 
-  const value = payload?.value;
+  const value = tickFormatter
+    ? tickFormatter(payload?.value, index)
+    : payload?.value;
   const label =
     typeof value === "string" ? value : value == null ? "" : String(value);
   if (!label) return null;
+
+  if (angled) {
+    const limit = Math.max(2, maxCharsPerLineProp ?? 15);
+    const visibleLabel =
+      label.length > limit ? `${label.slice(0, limit - 1)}…` : label;
+
+    return (
+      <g transform={`translate(${xNumber},${yNumber})`} className={className}>
+        <text
+          dy={16}
+          textAnchor="end"
+          transform="rotate(-35)"
+          className="fill-chart-tick"
+        >
+          <title>{label}</title>
+          {visibleLabel}
+        </text>
+      </g>
+    );
+  }
 
   const tickWidth = Math.max(48, Math.floor(widthNumber || 84));
   // Rough heuristic: average glyph width ~6–7px at text-3xs.
@@ -781,6 +897,8 @@ function getPayloadConfigFromPayload(
 
 export {
   ChartContainer,
+  ChartInteractiveBar,
+  ChartPieLabel,
   ChartMetric,
   ChartTooltip,
   ChartTooltipContent,

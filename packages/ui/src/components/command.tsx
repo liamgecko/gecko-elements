@@ -7,6 +7,7 @@ import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "@geckolabs/elements/lib/utils";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -25,7 +26,7 @@ const Command = /* @__PURE__ */ withRef(function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "bg-popover text-popover-foreground rounded-xl! flex size-full flex-col overflow-hidden",
+        "bg-popover text-popover-foreground rounded-xl! flex size-full min-h-0 flex-col overflow-hidden",
         className,
       )}
       label={label}
@@ -40,28 +41,42 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  closeButtonVariant = "icon",
+  closeButtonText = "Close",
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
   title?: string;
   description?: string;
   className?: string;
   showCloseButton?: boolean;
+  closeButtonVariant?: "icon" | "escape";
+  closeButtonText?: string;
   children: React.ReactNode;
 }) {
   return (
     <Dialog {...props}>
-      <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
-      </DialogHeader>
       <DialogContent
         className={cn(
-          "rounded-xl! top-1/3 translate-y-0 overflow-hidden p-0 [&>[data-slot=command]]:bg-transparent [&>[data-slot=command]]:text-inherit",
+          "rounded-xl! top-[min(18dvh,160px)] max-h-[calc(100dvh-min(18dvh,160px)-24px)] translate-y-0 overflow-hidden p-0 [@media(max-height:680px)]:top-4 [@media(max-height:680px)]:max-h-[calc(100dvh-2rem)] [&>[data-slot=command]]:bg-transparent [&>[data-slot=command]]:text-inherit",
+          showCloseButton && "[&_[data-slot=command-input-wrapper]]:pe-16",
           className,
         )}
-        showCloseButton={showCloseButton}
+        showCloseButton={showCloseButton && closeButtonVariant === "icon"}
+        closeButtonText={closeButtonText}
       >
+        <DialogHeader className="sr-only">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
         {children}
+        {showCloseButton && closeButtonVariant === "escape" && (
+          <DialogClose
+            aria-label={closeButtonText}
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute end-3 top-2 flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-2"
+          >
+            <CommandShortcut aria-hidden="true">esc</CommandShortcut>
+          </DialogClose>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -69,12 +84,15 @@ function CommandDialog({
 
 const CommandInput = /* @__PURE__ */ withRef(function CommandInput({
   className,
+  trailingContent,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  trailingContent?: React.ReactNode;
+}) {
   return (
     <div
       data-slot="command-input-wrapper"
-      className="border-border text-muted-foreground flex items-center gap-2 border-b px-3 py-3"
+      className="border-border text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-3"
     >
       <HugeiconsIcon
         icon={SearchIcon}
@@ -84,11 +102,12 @@ const CommandInput = /* @__PURE__ */ withRef(function CommandInput({
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "placeholder:text-muted-foreground/80 focus-visible:outline-none flex-1 bg-transparent text-sm disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-75",
+          "placeholder:text-muted-foreground/80 focus-visible:outline-none min-w-0 flex-1 bg-transparent text-sm disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-75",
           className,
         )}
         {...props}
       />
+      {trailingContent}
     </div>
   );
 });
@@ -102,7 +121,7 @@ const CommandList = /* @__PURE__ */ withRef(function CommandList({
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "no-scrollbar max-h-72 scroll-py-1 outline-none overflow-x-hidden overflow-y-auto p-1",
+        "no-scrollbar bg-popover border-border relative z-10 min-h-0 max-h-72 scroll-py-1 outline-none overflow-x-hidden overflow-y-auto overscroll-contain p-1 in-data-[slot=dialog-content]:max-h-110 has-[+[data-slot=command-footer]]:rounded-b-xl has-[+[data-slot=command-footer]]:border-b",
         className,
       )}
       label={label}
@@ -162,7 +181,7 @@ const CommandItem = /* @__PURE__ */ withRef(function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "data-selected:bg-muted data-selected:text-foreground data-selected:**:[svg]:text-foreground relative flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! [&_svg:not([class*='size-'])]:size-4 group/command-item data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-75 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
+        "data-[selected=true]:bg-muted data-[selected=true]:text-foreground data-[selected=true]:**:[svg]:text-foreground hover:not-data-[disabled=true]:bg-muted focus-visible:ring-ring relative flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden focus-visible:ring-2 select-none in-data-[slot=dialog-content]:rounded-lg! [&_svg:not([class*='size-'])]:size-4 group/command-item data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-75 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
         className,
       )}
       {...props}
@@ -180,12 +199,45 @@ const CommandItem = /* @__PURE__ */ withRef(function CommandItem({
 const CommandShortcut = /* @__PURE__ */ withRef(function CommandShortcut({
   className,
   ...props
+}: React.ComponentProps<"kbd">) {
+  return (
+    <kbd
+      data-slot="command-shortcut"
+      className={cn(
+        "bg-muted text-muted-foreground border-border group-data-[selected=true]/command-item:text-foreground ms-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm border px-1 font-sans text-2xs leading-none shadow-xs",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
+
+const CommandItemIcon = /* @__PURE__ */ withRef(function CommandItemIcon({
+  className,
+  ...props
 }: React.ComponentProps<"span">) {
   return (
     <span
-      data-slot="command-shortcut"
+      data-slot="command-item-icon"
+      aria-hidden="true"
       className={cn(
-        "text-muted-foreground group-data-selected/command-item:text-foreground ms-auto text-2xs tracking-widest",
+        "bg-muted text-foreground group-data-[selected=true]/command-item:bg-border flex size-8.5 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4 [&_i]:inline-flex [&_i]:size-4 [&_i]:items-center [&_i]:justify-center [&_i]:text-base",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
+
+const CommandFooter = /* @__PURE__ */ withRef(function CommandFooter({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="command-footer"
+      className={cn(
+        "bg-muted/50 text-muted-foreground -mt-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 pt-6 text-xs",
         className,
       )}
       {...props}
@@ -201,6 +253,8 @@ export {
   CommandEmpty,
   CommandGroup,
   CommandItem,
+  CommandItemIcon,
+  CommandFooter,
   CommandShortcut,
   CommandSeparator,
 };

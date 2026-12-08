@@ -109,6 +109,8 @@ All sizes remain inside the viewport. Top and bottom sheets use the available in
 
 When a product requirement genuinely needs background interaction, set `modal={false}` on `Sheet` deliberately and verify focus, dismissal and interaction behaviour in the application. Do not infer `modal={false}` from `hideOverlay`.
 
+Use `closeButtonText` to translate the corner close action without replacing its presentation or interaction.
+
 ## Accessibility
 
 - Include one `SheetTitle` in every Sheet to provide its accessible name.
@@ -141,6 +143,7 @@ When a product requirement genuinely needs background interaction, set `modal={f
 | `side`            | `SheetContent` | `"top" \| "right" \| "bottom" \| "left"` | `"right"` | Selects the physical entry edge                                |
 | `size`            | `SheetContent` | `"sm" \| "md" \| "lg" \| "xl" \| "full"` | `"md"`    | Selects an approved width for left and right sheets            |
 | `showCloseButton` | `SheetContent` | `boolean`                                | `true`    | Shows the corner close action                                  |
+| `closeButtonText` | `SheetContent` | `string` | `"Close"` | Accessible name of the corner close action; supply translated application text |
 | `hideOverlay`     | `SheetContent` | `boolean`                                | `false`   | Visually removes the backdrop without changing modal behaviour |
 
 The compound parts also accept their corresponding Base UI or native element properties. `SheetContent` composes the portal and backdrop; application code does not compose those implementation parts separately.

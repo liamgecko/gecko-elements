@@ -38,6 +38,14 @@ Always provide the full `name`. Avatar uses it as the accessible identity and au
 
 Avatar uses the first-name initial at `xs` and `sm`. From `md` upward it uses the first and last name initials. For example, “Liam Young” renders `L` at `sm` and `LY` at `md`.
 
+## Saved user colour
+
+Pass `fallbackColor="#6D9FE4"` only for an explicitly saved user profile colour.
+The value must be a six-digit hex colour. Elements chooses black or white
+initials for the stronger contrast. Missing/invalid colours retain the neutral
+fallback; photographs and status/notification badges are unaffected. Contact
+avatars remain neutral: do not pass generated contact colours.
+
 ## Image alternative text
 
 Avatar exposes `name` as the complete accessible identity. `AvatarImage` therefore defaults to `alt=""` so the photograph does not duplicate that name. Do not rely on the photograph or generated initials as the accessible label.
@@ -97,13 +105,16 @@ The approved values are a closed set:
 <Avatar name="Liam Young" status="online" />
 ```
 
-Avatar automatically injects the correctly sized internal badge and accessible text such as “Status: online”. Agents must not compose a badge manually, remap a status colour, or add another status without explicit user consent.
+Avatar automatically injects the correctly sized internal badge and accessible text such as “Status: online”. Pass `statusLabel` to translate that announcement. Status and notification text are associated with the avatar through its accessible description, preserving any caller-provided `aria-describedby`. Agents must not compose a badge manually, remap a status colour, or add another status without explicit user consent.
 
 The approved status colours use the `presence-online`, `presence-unavailable`, and `presence-offline` semantic tokens so each theme can preserve the meaning and contrast independently.
 
 ## Unread activity
 
 Set `notification` when there is unread activity associated with the person or account. Avatar automatically injects a red badge at the top left and the accessible text “Unread activity”.
+
+Pass `notificationLabel` to translate that announcement. Its default remains
+`"Unread activity"`; it does not change the person's accessible `name`.
 
 The unread badge uses the semantic `notification` colour token rather than the destructive status treatment.
 
@@ -128,13 +139,16 @@ Use Counter when an exact unread quantity is required. `notification` communicat
 
 ### Avatar
 
-| Property                | Type                                                                  | Default     | Meaning                                                                |
-| ----------------------- | --------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
-| `name`                  | `string`                                                              | —           | Required identity; generates fallback initials and the accessible name |
-| `size`                  | `"xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| "3xl" \| "default"` | `"default"` | Approved avatar diameter; `default` maps to `xl`                       |
-| `status`                | `"online" \| "unavailable" \| "offline"`                              | none        | Approved bottom-right availability badge                               |
-| `notification`          | `boolean`                                                             | `false`     | Top-left unread-activity badge                                         |
-| Base UI Root properties | `AvatarPrimitive.Root.Props`                                          | —           | Underlying non-interactive avatar-root properties                      |
+| Property                | Type                                                                  | Default               | Meaning                                                                |
+| ----------------------- | --------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------- |
+| `fallbackColor` | `string` | none | Saved user colour as six-digit hex; neutral when omitted/invalid |
+| `name`                  | `string`                                                              | —                     | Required identity; generates fallback initials and the accessible name |
+| `size`                  | `"xs" \| "sm" \| "md" \| "lg" \| "xl" \| "2xl" \| "3xl" \| "default"` | `"default"`           | Approved avatar diameter; `default` maps to `xl`                       |
+| `status`                | `"online" \| "unavailable" \| "offline"`                              | none                  | Approved bottom-right availability badge                               |
+| `statusLabel`           | `string`                                                              | `"Status: ${status}"` | Translated availability announcement                                   |
+| `notification`          | `boolean`                                                             | `false`               | Top-left unread-activity badge                                         |
+| `notificationLabel`     | `string`                                                              | `"Unread activity"`   | Translates the notification badge announcement                         |
+| Base UI Root properties | `AvatarPrimitive.Root.Props`                                          | —                     | Underlying non-interactive avatar-root properties                      |
 
 ### AvatarImage
 

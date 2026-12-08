@@ -37,6 +37,10 @@ export function AppHeaderDemo() {
           conversation={{
             pressed: conversationOnline,
             onPressedChange: setConversationOnline,
+            menu: {
+              statusLabel: `Status: ${conversationOnline ? "Available" : "Unavailable"}`,
+              items: [],
+            },
           }}
         />
         <AppHeaderUserMenu

@@ -450,10 +450,24 @@ export function DialogPage() {
           <DocsApiTable
             rows={[
               {
+                name: "hideOverlay",
+                type: "boolean",
+                defaultValue: "false",
+                description:
+                  "Omits the visual backdrop without changing modal focus or scroll locking.",
+              },
+              {
                 name: "showCloseButton",
                 type: "boolean",
                 defaultValue: "true",
                 description: "Shows the corner close action.",
+              },
+              {
+                name: "closeButtonText",
+                type: "string",
+                defaultValue: '"Close"',
+                description:
+                  "Translates the accessible label of the corner close control.",
               },
             ]}
           />

@@ -156,10 +156,7 @@ export function PersistentEditorRecipe({
                         <span role="status" className="sr-only">
                           Loading content…
                         </span>
-                        <Skeleton
-                          aria-hidden="true"
-                          className="h-full motion-reduce:animate-none"
-                        />
+                        <Skeleton aria-hidden="true" className="h-full" />
                       </>
                     )}
                   </div>

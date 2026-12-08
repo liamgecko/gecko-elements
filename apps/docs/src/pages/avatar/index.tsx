@@ -393,6 +393,12 @@ export function AvatarPage() {
                   "Required person or account name. Generates the fallback initials and accessible identity.",
               },
               {
+                name: "fallbackColor",
+                type: "string",
+                description:
+                  "Saved user profile colour as six-digit hex. Elements chooses readable initials; omit for neutral contact avatars.",
+              },
+              {
                 name: "size",
                 type: '"xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "default"',
                 defaultValue: '"default"',
@@ -403,6 +409,11 @@ export function AvatarPage() {
                 name: "status",
                 type: '"online" | "unavailable" | "offline"',
                 description: "Availability marker on the avatar.",
+              },
+              {
+                name: "statusLabel",
+                type: "string",
+                description: "Translated availability announcement.",
               },
               {
                 name: "notification",

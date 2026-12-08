@@ -12,7 +12,7 @@ import { cn } from "@geckolabs/elements/lib/utils";
 import { Button } from "@geckolabs/elements/components/button";
 
 const alertVariants = cva(
-  "grid gap-0.5 rounded-lg border px-4 py-3 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4 w-full relative group/alert",
+  "grid gap-0.5 rounded-lg border px-4 py-3 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18 has-data-[slot=alert-icon]:grid-cols-[auto_1fr] has-data-[slot=alert-icon]:gap-x-2.5 w-full relative group/alert",
   {
     variants: {
       variant: {
@@ -157,7 +157,15 @@ const Alert = /* @__PURE__ */ withRef(function Alert({
       )}
       {...props}
     >
-      {resolvedIcon}
+      {resolvedIcon ? (
+        <span
+          data-slot="alert-icon"
+          aria-hidden="true"
+          className="row-span-2 translate-y-0.5 text-current"
+        >
+          {resolvedIcon}
+        </span>
+      ) : null}
       {children}
       {isDismissible && !hasActionChild ? (
         <AlertAction>
@@ -190,7 +198,7 @@ const AlertTitle = /* @__PURE__ */ withRef(function AlertTitle({
     <div
       data-slot="alert-title"
       className={cn(
-        "font-medium group-has-[>svg]/alert:col-start-2 [&_a]:hover:text-foreground [&_a]:underline [&_a]:underline-offset-3",
+        "font-medium group-has-data-[slot=alert-icon]/alert:col-start-2 [&_a]:hover:text-foreground [&_a]:underline [&_a]:underline-offset-3",
         className,
       )}
       {...props}
@@ -206,7 +214,7 @@ const AlertDescription = /* @__PURE__ */ withRef(function AlertDescription({
     <div
       data-slot="alert-description"
       className={cn(
-        "text-muted-foreground text-2xs text-balance md:text-pretty [&_p:not(:last-child)]:mb-4 [&_a]:hover:text-foreground [&_a]:underline [&_a]:underline-offset-3",
+        "group-has-data-[slot=alert-icon]/alert:col-start-2 text-muted-foreground text-2xs text-balance md:text-pretty [&_p:not(:last-child)]:mb-4 [&_a]:hover:text-foreground [&_a]:underline [&_a]:underline-offset-3",
         className,
       )}
       {...props}

@@ -4,15 +4,15 @@ Import: `@geckolabs/elements/components/emoji-picker`
 Status: Stable compound component  
 Source: `src/components/emoji-picker.tsx`  
 Human documentation: `apps/docs/src/pages/emoji-picker/index.tsx`  
-Approved implementation dependency: `frimousse`
+Approved implementation dependency: `emoji-mart` and `@emoji-mart/data`
 
 ## Purpose
 
-Emoji picker lets someone choose an emoji from a full searchable panel or a short reaction tray. Gecko owns the product interface, visual treatment, Popover composition and tray defaults. Frimousse owns emoji data, search, the virtualised grid, emoji metadata, skin tones and grid keyboard interaction.
+Emoji picker lets someone choose an emoji from a full searchable panel or a short reaction tray. Gecko owns the product interface, visual treatment, Popover composition and tray defaults. Emoji Mart owns emoji data, search, the picker grid, emoji metadata, skin tones and grid keyboard interaction.
 
 Use the full picker to insert an emoji into message text. Use the reaction tray for Message reactions. Use Popover directly when the overlay does not select emoji.
 
-Application code imports this Gecko module. `frimousse` is an internal implementation dependency and is not an application interface.
+Application code imports this Gecko module. `emoji-mart` and `@emoji-mart/data` is an internal implementation dependency and is not an application interface.
 
 ## Canonical full picker
 
@@ -29,7 +29,7 @@ Application code imports this Gecko module. `frimousse` is an internal implement
 </EmojiPicker>
 ```
 
-`onEmojiSelect` receives the selected emoji string and the library closes the overlay. Product code owns inserting it at the correct cursor position.
+`onEmojiSelect` receives the selected emoji string plus an optional-to-consume second argument containing the Emoji Mart selection object; tray selections provide `{ native: emoji }`. The library closes the overlay. Product code owns inserting it at the correct cursor position.
 
 ## Canonical reaction tray
 
@@ -80,9 +80,9 @@ Use `onEmojiSelect` for the product operation. Selection from the panel or tray 
 
 - The trigger is a Button and requires an accessible name when icon-only.
 - Popover owns opening, dismissal and focus restoration.
-- Search has the library-owned accessible name “Search emoji”.
-- Frimousse exposes the full picker as a grid, labels each emoji and announces the active emoji.
-- Arrow keys move through the emoji grid; Enter selects the active emoji.
+- Emoji Mart owns the searchable panel’s labels and keyboard controls; `pickerProps.locale`/`i18n` configure its text.
+- Emoji Mart owns the full panel’s category navigation, labelled emoji buttons, search and skin-tone controls inside its shadow root.
+- Arrow keys move through the emoji grid; Enter selects the active emoji. Within Elements overlays, Escape dismisses the owning picker before Emoji Mart consumes the key. In the nested tray picker it dismisses only that nested panel. Embedded panels retain their consumer-owned dismissal behaviour.
 - The reaction tray is one toolbar Tab stop. Arrow keys move between reactions, Home moves to the first and End to the last. Enter or Space selects.
 - Built-in decorative icons and visible emoji duplicates are hidden from assistive technology where an accessible label already supplies the action.
 
@@ -92,15 +92,17 @@ Preserve these roles and keyboard paths. Product code supplies trigger labels an
 
 ### EmojiPicker
 
-| Property             | Type                      | Default               | Meaning                                  |
-| -------------------- | ------------------------- | --------------------- | ---------------------------------------- |
-| `defaultView`        | `"picker" \| "tray"`      | `"picker"`            | Chooses the automatically rendered view  |
-| `trayEmojis`         | `readonly string[]`       | `DEFAULT_TRAY_EMOJIS` | Sets quick-reaction choices              |
-| `showPickerFromTray` | `boolean`                 | `true`                | Adds the full-picker control to the tray |
-| `onEmojiSelect`      | `(emoji: string) => void` | —                     | Runs the product selection operation     |
-| `open`               | `boolean`                 | uncontrolled          | Controls the outer Popover               |
-| `defaultOpen`        | `boolean`                 | `false`               | Sets its initial uncontrolled state      |
-| `onOpenChange`       | `(open: boolean) => void` | —                     | Reports outer Popover state changes      |
+| Property             | Type                                                       | Default               | Meaning                                  |
+| -------------------- | ---------------------------------------------------------- | --------------------- | ---------------------------------------- |
+| `defaultView`        | `"picker" \| "tray"`                                       | `"picker"`            | Chooses the automatically rendered view  |
+| `trayEmojis`         | `readonly string[]`                                        | `DEFAULT_TRAY_EMOJIS` | Sets quick-reaction choices              |
+| `showPickerFromTray` | `boolean`                                                  | `true`                | Adds the full-picker control to the tray |
+| `onEmojiSelect`      | `(emoji: string, selection: EmojiPickerSelection) => void` | —                     | Runs the product selection operation     |
+| `open`               | `boolean`                                                  | uncontrolled          | Controls the outer Popover               |
+| `defaultOpen`        | `boolean`                                                  | `false`               | Sets its initial uncontrolled state      |
+| `onOpenChange`       | `(open: boolean) => void`                                  | —                     | Reports outer Popover state changes      |
+
+`pickerProps: EmojiPickerOptions` configures the full picker on the root or Panel. `EmojiPickerPanel` also forwards its native div props/ref.
 
 ### EmojiPickerContent
 
@@ -120,9 +122,36 @@ Preserve these roles and keyboard paths. Product code supplies trigger labels an
 
 ## Data loading
 
-Frimousse currently loads `emojibase-data` at runtime from its default jsDelivr URL and caches the result in browser storage. This is an approved existing behaviour, not a general permission for components to introduce runtime CDNs.
+Emoji Mart 5.6.0 uses the bundled `@emoji-mart/data` 1.2.1 dataset and native emoji. The packaged locale dictionaries are also bundled, so changing locale does not fetch translations. No runtime data, translation or spritesheet CDN is required. Do not introduce remote data or image sets without approval.
 
-A Content Security Policy, privacy, offline-support or availability requirement may require self-hosting that data. Treat that as a library-level decision: update this component and the approved dependency policy rather than configuring Frimousse independently in application code.
+## Picker configuration and embedded composition
+
+`EmojiPicker.pickerProps` configures the full panel. `EmojiPickerPanel.pickerProps`
+overrides those options for one panel. Elements exports `EmojiPickerOptions` and
+`EmojiPickerSelection`; applications do not import engine types. Options include
+locale/i18n, categories, skin tones, preview/navigation/search placement, custom
+emoji/data and Emoji Mart’s other picker options. Elements owns `onEmojiSelect`
+and overlay lifecycle; configure callbacks through the Elements root.
+
+The panel uses Emoji Mart’s core custom element directly, avoiding the upstream
+React wrapper’s React-18-only peer range. Elements owns mount/update/unmount for
+React 18 and 19. The library bridges its colour tokens into Emoji Mart’s shadow-root styles, so the panel follows the application appearance. Search state, frequently used emoji and skin preferences follow
+Emoji Mart’s existing behaviour.
+
+The exported Panel and Tray can be embedded under `EmojiPicker` without
+`EmojiPickerContent` when an existing consumer already owns its anchoring and
+open/close lifecycle. That consumer retains those responsibilities; new overlays
+should use Trigger/Content. Admin’s compatibility wrapper uses this exception to
+preserve its two external editor triggers and full selection-object callbacks.
+
+## Category navigation icons
+
+Elements supplies corresponding Hugeicons for Emoji Mart’s category navigation:
+Clock (frequent), Smile (people), Cat (nature), Pizza (foods), Football (activity),
+Airplane (places), Bulb (objects), Heart (symbols), Flag (flags), and Star for the
+standard custom category. The library converts trusted Hugeicons definitions to
+Emoji Mart’s SVG interface using the shared 2px stroke and inherited colour.
+Emoji Mart retains its category labels, selection and keyboard behaviour.
 
 ## Styling contract
 
@@ -132,7 +161,7 @@ Use `className` only to place the complete picker in its parent layout. Use `sid
 
 ## Agent rules
 
-- Import Emoji picker from `@geckolabs/elements`; keep Frimousse behind this interface.
+- Import Emoji picker from `@geckolabs/elements`; keep Emoji Mart behind this interface.
 - Use `picker` for inserting emoji and `tray` for reactions.
 - Connect `onEmojiSelect` to the product operation.
 - Start with the default tray emoji set and placement.
